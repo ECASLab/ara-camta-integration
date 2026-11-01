@@ -40,6 +40,10 @@ module operand_queues_stage import ara_pkg::*; import rvv_pkg::*; import cf_math
     output elen_t              [2:0]                 mfpu_operand_o,
     output logic               [2:0]                 mfpu_operand_valid_o,
     input  logic               [2:0]                 mfpu_operand_ready_i,
+    // CAMTA: independent 64-bit operand queue
+    output elen_t                                    camta_operand_o,
+    output logic                                     camta_operand_valid_o,
+    input  logic                                     camta_operand_ready_i,
     // Store unit
     output elen_t                                    stu_operand_o,
     output logic                                     stu_operand_valid_o,
@@ -122,6 +126,34 @@ module operand_queues_stage import ara_pkg::*; import rvv_pkg::*; import cf_math
     .operand_target_fu_o      (/* Unused */                   ),
     .operand_valid_o          (alu_operand_valid_o[1]         ),
     .operand_ready_i          (alu_operand_ready_i[1]         )
+  );
+
+  /////////////////////////////////
+  // CAMTA dedicated VRF operand //
+  /////////////////////////////////
+  operand_queue #(
+    .CmdBufDepth        (ValuInsnQueueDepth ),
+    .DataBufDepth       (5                  ),
+    .FPUSupport         (FPUSupportNone     ),
+    .NrLanes            (NrLanes            ),
+    .VLEN               (VLEN               ),
+    .operand_queue_cmd_t(operand_queue_cmd_t)
+  ) i_operand_queue_camta_a (
+    .clk_i                    (clk_i                              ),
+    .rst_ni                   (rst_ni                             ),
+    .flush_i                  (1'b0                              ),
+    .lane_id_i                (lane_id_i                         ),
+    .operand_queue_cmd_i      (operand_queue_cmd_i[CamtaA]       ),
+    .operand_queue_cmd_valid_i(operand_queue_cmd_valid_i[CamtaA] ),
+    .cmd_pop_o                (/* Unused */                      ),
+    .operand_i                (operand_i[CamtaA]                 ),
+    .operand_valid_i          (operand_valid_i[CamtaA]           ),
+    .operand_issued_i         (operand_issued_i[CamtaA]          ),
+    .operand_queue_ready_o    (operand_queue_ready_o[CamtaA]     ),
+    .operand_o                (camta_operand_o                   ),
+    .operand_target_fu_o      (/* Unused */                      ),
+    .operand_valid_o          (camta_operand_valid_o             ),
+    .operand_ready_i          (camta_operand_ready_i             )
   );
 
   //////////////////////

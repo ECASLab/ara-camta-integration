@@ -40,9 +40,13 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
     output vfu_operation_t                                vfu_operation_o,
     output logic                                          vfu_operation_valid_o,
     input  logic                                          alu_ready_i,
+    // CAMTA command admission must be backpressured before any operand
+    // queue request or VFU command is issued.
+    input  logic                                          camta_cmd_ready_i,
     input  logic                 [NrVInsn-1:0]            alu_vinsn_done_i,
     input  logic                                          mfpu_ready_i,
     input  logic                 [NrVInsn-1:0]            mfpu_vinsn_done_i,
+    input  logic                 [NrVInsn-1:0]            camta_vinsn_done_i,
     // Masku interface for vrgather/vcompress
     input  logic                                          masku_vrgat_req_valid_i,
     output logic                                          masku_vrgat_req_ready_o,
@@ -270,7 +274,7 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
     pe_req_ready = 1'b1;
 
     // Loops that finished execution
-    vinsn_done_d         = alu_vinsn_done_i | mfpu_vinsn_done_i;
+    vinsn_done_d         = alu_vinsn_done_i | mfpu_vinsn_done_i | camta_vinsn_done_i;
     alu_vinsn_done_d     = |alu_vinsn_done_i;
     mfpu_vinsn_done_d    = |mfpu_vinsn_done_i;
     pe_resp_o.vinsn_done = vinsn_done_q;
@@ -286,6 +290,10 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
     // If the operand requesters are busy, abort the request and wait for another cycle.
     if (pe_req_valid) begin
       unique case (pe_req.vfu)
+        // CAMTA has its own operand queue. Decode currently never selects this VFU.
+        // Keeping issue disabled until metadata/writeback completion is integrated.
+        VFU_Camta: pe_req_ready = camta_cmd_ready_i &&
+                                !operand_request_valid_o[CamtaA];
         VFU_Alu : begin
           pe_req_ready = !(operand_request_valid_o[AluA] ||
             operand_request_valid_o[AluB ] ||
@@ -320,6 +328,12 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
         default:;
       endcase
     end
+
+    // A registered CAMTA command is a valid/ready transaction. Keep the
+    // lane request scheduler stalled until that command is accepted by the
+    // bridge. Otherwise a subsequent request can overwrite its metadata.
+    if (vfu_operation_valid_o && (vfu_operation_o.vfu == VFU_Camta))
+      pe_req_ready = 1'b0;
 
     // We received a new vector instruction
     if (pe_req_valid && pe_req_ready && !vinsn_running_d[pe_req.id]) begin
@@ -366,7 +380,7 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
 
       // Mute request if the instruction runs in the lane and the vl is zero.
       // Exception: during a reduction, all the lanes must cooperate anyway.
-      if (vfu_operation_d.vl == '0 && (vfu_operation_d.vfu inside {VFU_Alu, VFU_MFpu}) && !(vfu_operation_d.op inside {[VREDSUM:VWREDSUM], [VFREDUSUM:VFWREDOSUM]})) begin
+      if (vfu_operation_d.vl == '0 && (vfu_operation_d.vfu inside {VFU_Alu, VFU_MFpu, VFU_Camta}) && !(vfu_operation_d.op inside {[VREDSUM:VWREDSUM], [VFREDUSUM:VFWREDOSUM]})) begin
         vfu_operation_valid_d = 1'b0;
         // We are already done with this instruction
         vinsn_done_d[pe_req.id] |= 1'b1;
@@ -378,6 +392,27 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
       ////////////////////////
 
       unique case (pe_req.vfu)
+        // Prepare an independent SEW16 source-VS2 request for CAMTA.
+        // This is intentionally only operand request generation: the CAMTA
+        // VFU operation, masks, destination address and completion are not yet driven.
+        VFU_Camta: begin
+          operand_request[CamtaA] = '{
+            id        : pe_req.id,
+            vs        : pe_req.vs2,
+            eew       : EW16,
+            conv      : OpQueueConversionNone,
+            scale_vl  : 1'b0,
+            cvt_resize: CVT_SAME,
+            vtype     : pe_req.vtype,
+            vl        : vfu_operation_d.vl,
+            vstart    : vfu_operation_d.vstart,
+            hazard    : pe_req.hazard_vs2 | pe_req.hazard_vd,
+            target_fu : ALU_SLDU,
+            default   : '0
+          };
+          // Zero-length local lanes complete immediately (no operand fetch).
+          operand_request_push[CamtaA] = pe_req.use_vs2 && (vfu_operation_d.vl != '0);
+        end
         VFU_Alu: begin
           operand_request[AluA] = '{
             id         : pe_req.id,
@@ -969,8 +1004,14 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
       vinsn_done_q    <= vinsn_done_d;
       vinsn_running_q <= vinsn_running_d;
 
-      vfu_operation_o       <= vfu_operation_d;
-      vfu_operation_valid_o <= vfu_operation_valid_d;
+      // Hold CAMTA's registered command until the issue bridge accepts it.
+      // Non-CAMTA VFUs keep their original single-cycle command behavior.
+      if (!(vfu_operation_valid_o &&
+            (vfu_operation_o.vfu == VFU_Camta) &&
+            !camta_cmd_ready_i)) begin
+        vfu_operation_o       <= vfu_operation_d;
+        vfu_operation_valid_o <= vfu_operation_valid_d;
+      end
 
       alu_vinsn_done_o  <= alu_vinsn_done_d;
       mfpu_vinsn_done_o <= mfpu_vinsn_done_d;

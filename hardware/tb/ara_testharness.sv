@@ -62,6 +62,25 @@ module ara_testharness #(
   axi_req_t  dram_req;
   axi_resp_t dram_resp;
 
+  // Simulation-only CAMTA bootstrap. Not a software-visible CSR/MMIO port.
+  // Layout: sym[3], thresholds[32], degrees[6], modes[6], coefficients[192].
+  // sym=NONE, modes=IDENTITY in all three regions, coefficients zero.
+  localparam logic [238:0] CamtaIdentityCfg = 239'h000000000a80000008000000000000000800000000000000080000000000;
+  logic camta_cfg_stage_we, camta_cfg_commit_valid;
+  logic camta_cfg_commit_ready, camta_cfg_commit_ack;
+  typedef enum logic [1:0] {CAMTA_BOOT_STAGE, CAMTA_BOOT_COMMIT, CAMTA_BOOT_DONE} camta_boot_e;
+  camta_boot_e camta_boot_q;
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) camta_boot_q <= CAMTA_BOOT_STAGE;
+    else case (camta_boot_q)
+      CAMTA_BOOT_STAGE: camta_boot_q <= CAMTA_BOOT_COMMIT;
+      CAMTA_BOOT_COMMIT: if (camta_cfg_commit_ready) camta_boot_q <= CAMTA_BOOT_DONE;
+      default: ;
+    endcase
+  end
+  assign camta_cfg_stage_we = (camta_boot_q == CAMTA_BOOT_STAGE);
+  assign camta_cfg_commit_valid = (camta_boot_q == CAMTA_BOOT_COMMIT);
+
   /*********
    *  SoC  *
    *********/
@@ -77,6 +96,11 @@ module ara_testharness #(
   ) i_ara_soc (
     .clk_i         (clk_i       ),
     .rst_ni        (rst_ni      ),
+    .camta_cfg_stage_we_i     (camta_cfg_stage_we),
+    .camta_cfg_stage_data_i   (CamtaIdentityCfg),
+    .camta_cfg_commit_valid_i (camta_cfg_commit_valid),
+    .camta_cfg_commit_ready_o (camta_cfg_commit_ready),
+    .camta_cfg_commit_ack_o   (camta_cfg_commit_ack),
     .hw_cnt_en_o   (/* Unused */),
     .exit_o        (exit_o      ),
     .scan_enable_i (1'b0        ),

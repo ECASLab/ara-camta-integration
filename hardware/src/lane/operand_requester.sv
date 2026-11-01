@@ -57,6 +57,13 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
     input  elen_t                                      mfpu_result_wdata_i,
     input  strb_t                                      mfpu_result_be_i,
     output logic                                       mfpu_result_gnt_o,
+    // CAMTA: independent VRF writeback source
+    input  logic                                       camta_result_req_i,
+    input  vid_t                                       camta_result_id_i,
+    input  vaddr_t                                     camta_result_addr_i,
+    input  elen_t                                      camta_result_wdata_i,
+    input  strb_t                                      camta_result_be_i,
+    output logic                                       camta_result_gnt_o,
     // Mask unit
     input  logic                                       masku_result_req_i,
     input  vid_t                                       masku_result_id_i,
@@ -189,6 +196,7 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
     // Which vector instructions are writing something?
     vinsn_result_written_d[alu_result_id_i] |= alu_result_gnt_o;
     vinsn_result_written_d[mfpu_result_id_i] |= mfpu_result_gnt_o;
+    vinsn_result_written_d[camta_result_id_i] |= camta_result_gnt_o;
     vinsn_result_written_d[masku_result_id] |= masku_result_gnt;
     vinsn_result_written_d[ldu_result_id] |= ldu_result_gnt;
     vinsn_result_written_d[sldu_result_id] |= sldu_result_gnt;
@@ -217,8 +225,10 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
 
   // A set bit indicates that the the master q is requesting access to the bank b
   // Masters 0 to NrOperandQueues-1 correspond to the operand queues.
-  // The remaining four masters correspond to the ALU, the MFPU, the MASKU, the VLDU, and the SLDU.
-  localparam NrGlobalMasters = 5;
+  // Six writeback masters: ALU, MFPU, MASKU, VLDU, SLDU, CAMTA.
+  // Keep Ara's original VFU enum unchanged until instruction routing is implemented.
+  localparam NrGlobalMasters = 6;
+  localparam int unsigned CamtaMaster = 5;
   localparam NrMasters = NrOperandQueues + NrGlobalMasters;
 
   typedef struct packed {
@@ -501,6 +511,7 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
       ext_operand_req[bank][VFU_MaskUnit]  = 1'b0;
       ext_operand_req[bank][VFU_SlideUnit] = 1'b0;
       ext_operand_req[bank][VFU_LoadUnit]  = 1'b0;
+      ext_operand_req[bank][CamtaMaster]   = 1'b0;
     end
 
     // Generate the payloads for write back operations
@@ -517,6 +528,14 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
       wen    : 1'b1,
       wdata  : mfpu_result_wdata_i,
       be     : mfpu_result_be_i,
+      opqueue: AluA,
+      default: '0
+    };
+    operand_payload[NrOperandQueues + CamtaMaster] = '{
+      addr   : camta_result_addr_i >> $clog2(NrBanks),
+      wen    : 1'b1,
+      wdata  : camta_result_wdata_i,
+      be     : camta_result_be_i,
       opqueue: AluA,
       default: '0
     };
@@ -550,6 +569,8 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
     alu_result_req_i;
     ext_operand_req[mfpu_result_addr_i[idx_width(NrBanks)-1:0]][VFU_MFpu] =
     mfpu_result_req_i;
+    ext_operand_req[camta_result_addr_i[idx_width(NrBanks)-1:0]][CamtaMaster] =
+    camta_result_req_i;
     ext_operand_req[masku_result_addr[idx_width(NrBanks)-1:0]][VFU_MaskUnit] =
     masku_result_req;
     ext_operand_req[sldu_result_addr[idx_width(NrBanks)-1:0]][VFU_SlideUnit] =
@@ -560,12 +581,14 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
     // Generate the grant signals
     alu_result_gnt_o  = 1'b0;
     mfpu_result_gnt_o = 1'b0;
+    camta_result_gnt_o = 1'b0;
     masku_result_gnt  = 1'b0;
     sldu_result_gnt   = 1'b0;
     ldu_result_gnt    = 1'b0;
     for (int bank = 0; bank < NrBanks; bank++) begin
       alu_result_gnt_o  = alu_result_gnt_o | operand_gnt[bank][NrOperandQueues + VFU_Alu];
       mfpu_result_gnt_o = mfpu_result_gnt_o | operand_gnt[bank][NrOperandQueues + VFU_MFpu];
+      camta_result_gnt_o = camta_result_gnt_o | operand_gnt[bank][NrOperandQueues + CamtaMaster];
       masku_result_gnt  = masku_result_gnt | operand_gnt[bank][NrOperandQueues + VFU_MaskUnit];
       sldu_result_gnt   = sldu_result_gnt | operand_gnt[bank][NrOperandQueues + VFU_SlideUnit];
       ldu_result_gnt    = ldu_result_gnt | operand_gnt[bank][NrOperandQueues + VFU_LoadUnit];
@@ -579,7 +602,7 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
     logic payload_hp_req;
     logic payload_hp_gnt;
     rr_arb_tree #(
-      .NumIn    (unsigned'(MulFPUC) - unsigned'(AluA) + 1 + unsigned'(VFU_MFpu) - unsigned'(VFU_Alu) + 1),
+      .NumIn    (unsigned'(MulFPUC) - unsigned'(AluA) + 1 + unsigned'(VFU_MFpu) - unsigned'(VFU_Alu) + 3),
       .DataWidth($bits(payload_t)                                                   ),
       .AxiVldRdy(1'b0                                                               )
     ) i_hp_vrf_arbiter (
@@ -587,11 +610,17 @@ module operand_requester import ara_pkg::*; import rvv_pkg::*; #(
       .rst_ni (rst_ni),
       .flush_i(1'b0  ),
       .rr_i   ('0    ),
-      .data_i ({operand_payload[MulFPUC:AluA],
+      .data_i ({operand_payload[NrOperandQueues + CamtaMaster],
+          operand_payload[CamtaA],
+          operand_payload[MulFPUC:AluA],
           operand_payload[NrOperandQueues + VFU_MFpu:NrOperandQueues + VFU_Alu]} ),
-      .req_i ({lane_operand_req[bank][MulFPUC:AluA],
+      .req_i ({ext_operand_req[bank][CamtaMaster],
+          lane_operand_req[bank][CamtaA],
+          lane_operand_req[bank][MulFPUC:AluA],
           ext_operand_req[bank][VFU_MFpu:VFU_Alu]}),
-      .gnt_o ({operand_gnt[bank][MulFPUC:AluA],
+      .gnt_o ({operand_gnt[bank][NrOperandQueues + CamtaMaster],
+          operand_gnt[bank][CamtaA],
+          operand_gnt[bank][MulFPUC:AluA],
           operand_gnt[bank][NrOperandQueues + VFU_MFpu:NrOperandQueues + VFU_Alu]}),
       .data_o (payload_hp    ),
       .idx_o  (/* Unused */  ),

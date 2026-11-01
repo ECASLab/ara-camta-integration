@@ -42,6 +42,10 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     input  logic                                           scan_enable_i,
     input  logic                                           scan_data_i,
     output logic                                           scan_data_o,
+    // Shared CAMTA configuration and conservative commit-idle observation.
+    input  logic [238:0]                                   camta_cfg_i,
+    input  logic                                           camta_cfg_admit_i,
+    output logic                                           camta_cfg_idle_o,
     // Lane ID
     input  logic     [cf_math_pkg::idx_width(NrLanes)-1:0] lane_id_i,
     // Interface with the dispatcher
@@ -266,9 +270,11 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     .vfu_operation_o        (vfu_operation        ),
     .vfu_operation_valid_o  (vfu_operation_valid  ),
     .alu_ready_i            (alu_ready            ),
+    .camta_cmd_ready_i      (camta_bridge_cmd_ready),
     .alu_vinsn_done_i       (alu_vinsn_done       ),
     .mfpu_ready_i           (mfpu_ready           ),
     .mfpu_vinsn_done_i      (mfpu_vinsn_done      ),
+    .camta_vinsn_done_i     (camta_vinsn_done     ),
     // From the MASKU - for VRGATHER/VCOMPRESS
     .masku_vrgat_req_valid_i(masku_vrgat_req_valid_i ),
     .masku_vrgat_req_ready_o(masku_vrgat_req_ready_o ),
@@ -306,6 +312,13 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
   elen_t                                      mfpu_result_wdata;
   strb_t                                      mfpu_result_be;
   logic                                       mfpu_result_gnt;
+  // CAMTA dedicated VRF writeback interface
+  logic                                       camta_result_req;
+  vid_t                                       camta_result_id;
+  vaddr_t                                     camta_result_addr;
+  elen_t                                      camta_result_wdata;
+  strb_t                                      camta_result_be;
+  logic                                       camta_result_gnt;
   // To the slide unit (reductions)
   logic                                       sldu_result_gnt_opqueues;
   // Support for store exception flush
@@ -358,6 +371,13 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     .mfpu_result_wdata_i      (mfpu_result_wdata       ),
     .mfpu_result_be_i         (mfpu_result_be          ),
     .mfpu_result_gnt_o        (mfpu_result_gnt         ),
+    // CAMTA
+    .camta_result_req_i       (camta_result_req        ),
+    .camta_result_id_i        (camta_result_id         ),
+    .camta_result_addr_i      (camta_result_addr       ),
+    .camta_result_wdata_i     (camta_result_wdata      ),
+    .camta_result_be_i        (camta_result_be         ),
+    .camta_result_gnt_o       (camta_result_gnt        ),
     // Mask Unit
     .masku_result_req_i       (masku_result_req_i      ),
     .masku_result_id_i        (masku_result_id_i       ),
@@ -420,6 +440,72 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
   elen_t [1:0] alu_operand;
   logic  [1:0] alu_operand_valid;
   logic  [1:0] alu_operand_ready;
+  // CAMTA operand queue: independently owned, never shared with ALU.
+  elen_t camta_operand;
+  logic camta_operand_valid;
+  logic camta_operand_ready;
+  logic camta_issue_ready;
+  vid_t camta_done_id;
+  logic camta_done_valid;
+  logic camta_idle;
+  logic [NrVInsn-1:0] camta_vinsn_done;
+  // Completion is qualified by the instruction ID; it is not an
+  // unqualified decrement of CAMTA instruction queue accounting.
+  always_comb begin
+    camta_vinsn_done = '0;
+    if (camta_done_valid) camta_vinsn_done[camta_done_id] = 1'b1;
+  end
+  // CAMTA lane-local bridge.  Admission stays disabled until a committed
+  // configuration register and a backpressured sequencer command are wired.
+  // Unlike the previous tie-offs, all operand/writeback metadata is now
+  // sourced from one coherent valid/ready transaction.
+  logic camta_bridge_valid, camta_bridge_busy, camta_bridge_cmd_ready;
+  // Do not allow configuration commit while a command is pending in the
+  // lane sequencer, while the bridge is active, or while writes are pending.
+  assign camta_cfg_idle_o = camta_idle && !camta_bridge_busy &&
+                            !(vfu_operation_valid &&
+                              vfu_operation.vfu == VFU_Camta);
+  logic camta_bridge_cmd_reject;
+  logic [3:0] camta_bridge_mask;
+  vid_t camta_bridge_id;
+  vaddr_t camta_bridge_addr;
+  strb_t camta_bridge_be;
+  logic camta_bridge_last;
+  logic [238:0] camta_bridge_cfg;
+  elen_t camta_bridge_data;
+
+  camta_issue_bridge #(
+    .ID_W($bits(vid_t)),
+    .ADDR_W($bits(vaddr_t)),
+    .LEN_W($bits(vlen_t)),
+    .WORDS_PER_VREG(VLEN / NrLanes / $bits(elen_t))
+  ) i_camta_issue_bridge (
+    .clk_i(clk_i), .rst_ni(rst_ni),
+    .cmd_valid_i(vfu_operation_valid && (vfu_operation.vfu == VFU_Camta)),
+    .cmd_ready_o(camta_bridge_cmd_ready),
+    .cmd_reject_o(camta_bridge_cmd_reject),
+    .cmd_id_i(vfu_operation.id), .cmd_vd_i(vfu_operation.vd),
+    .cmd_vl_i(vfu_operation.vl), .cmd_vstart_i(vfu_operation.vstart),
+    .cmd_vm_i(vfu_operation.vm),
+    .cmd_sew16_i(vfu_operation.vtype.vsew == EW16),
+    .cmd_lmul1_i(vfu_operation.vtype.vlmul == LMUL_1),
+    .config_committed_i(camta_cfg_admit_i),
+    .config_i(camta_cfg_i),
+    .operand_data_i(camta_operand),
+    .operand_valid_i(camta_operand_valid),
+    .operand_ready_o(camta_operand_ready),
+    .issue_valid_o(camta_bridge_valid),
+    .issue_ready_i(camta_issue_ready),
+    .issue_data_o(camta_bridge_data),
+    .issue_mask_o(camta_bridge_mask),
+    .issue_id_o(camta_bridge_id),
+    .issue_addr_o(camta_bridge_addr),
+    .issue_be_o(camta_bridge_be),
+    .issue_last_o(camta_bridge_last),
+    .issue_cfg_o(camta_bridge_cfg),
+    .engine_idle_i(camta_idle),
+    .busy_o(camta_bridge_busy)
+  );
   // Multiplier/FPU
   elen_t [2:0] mfpu_operand;
   logic  [2:0] mfpu_operand_valid;
@@ -465,6 +551,10 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     .mfpu_operand_o                   (mfpu_operand                       ),
     .mfpu_operand_valid_o             (mfpu_operand_valid                 ),
     .mfpu_operand_ready_i             (mfpu_operand_ready                 ),
+    // CAMTA independent operand queue
+    .camta_operand_o                  (camta_operand                     ),
+    .camta_operand_valid_o            (camta_operand_valid               ),
+    .camta_operand_ready_i            (camta_operand_ready               ),
     // Store Unit
     .stu_operand_o                    (stu_operand_o                      ),
     .stu_operand_valid_o              (stu_operand_valid_o                ),
@@ -535,6 +625,26 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     .mfpu_result_wdata_o  (mfpu_result_wdata                      ),
     .mfpu_result_be_o     (mfpu_result_be                         ),
     .mfpu_result_gnt_i    (mfpu_result_gnt                        ),
+    // Stage 3C: structurally instantiate CAMTA, but keep issue disabled until
+    // the real decoder, operand queue, VRF arbiter, and lane retirement are wired.
+    .camta_issue_valid_i   (camta_bridge_valid),
+    .camta_issue_ready_o   (camta_issue_ready                     ),
+    .camta_issue_data_i    (camta_bridge_data),
+    .camta_issue_mask_i    (camta_bridge_mask),
+    .camta_issue_id_i      (camta_bridge_id),
+    .camta_issue_addr_i    (camta_bridge_addr),
+    .camta_issue_be_i      (camta_bridge_be),
+    .camta_issue_last_i    (camta_bridge_last),
+    .camta_cfg_i           (camta_bridge_cfg),
+    .camta_result_req_o    (camta_result_req                      ),
+    .camta_result_id_o     (camta_result_id                       ),
+    .camta_result_addr_o   (camta_result_addr                     ),
+    .camta_result_wdata_o  (camta_result_wdata                    ),
+    .camta_result_be_o     (camta_result_be                       ),
+    .camta_result_gnt_i    (camta_result_gnt                      ),
+    .camta_done_id_o       (camta_done_id                         ),
+    .camta_done_valid_o    (camta_done_valid                      ),
+    .camta_idle_o          (camta_idle                            ),
     // Interface with the Slide Unit
     .sldu_alu_req_valid_o (sldu_alu_req_valid_o                   ),
     .sldu_alu_valid_i     (sldu_alu_valid                         ),

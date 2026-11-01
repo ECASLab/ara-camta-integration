@@ -246,6 +246,7 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
       [VSE:VSXE]           : vfu = VFU_StoreUnit;
       [VSLIDEUP:VSLIDEDOWN]: vfu = VFU_SlideUnit;
       [VMVXS:VFMVFS]       : vfu = VFU_None;
+      VCAMTA               : vfu = VFU_Camta;
       default              : vfu = VFU_None;
     endcase
   endfunction : vfu
@@ -289,6 +290,9 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
       [VMVXS:VFMVFS]:
         for (int i = 0; i < NrVFUs; i++)
           if (i == VFU_None) target_vfus[i] = 1'b1;
+      VCAMTA:
+        for (int i = 0; i < NrVFUs; i++)
+          if (i == VFU_Camta) target_vfus[i] = 1'b1;
     endcase
   endfunction : target_vfus
 
@@ -304,7 +308,8 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
     MaskuInsnQueueDepth,
     VlduInsnQueueDepth,
     VstuInsnQueueDepth,
-    NoneInsnQueueDepth
+    NoneInsnQueueDepth,
+    4  // VFU_Camta
   };
 
   logic ara_req_token_d, ara_req_token_q;
@@ -313,6 +318,17 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
   // They have the same size only to keep the code easy.
   logic [NrVFUs-1:0] [idx_width(MaxVInsnQueueDepth + 1)-1:0] insn_queue_cnt_q;
   logic [NrVFUs-1:0] insn_queue_done;
+
+  // Tracks which vector instruction IDs belong to CAMTA. The generic per-lane
+  // vinsn_done vector is shared by several VFUs and must not directly clock
+  // the CAMTA queue counter.
+  logic [NrVInsn-1:0] camta_owned_d, camta_owned_q;
+  // CAMTA retirement must wait for ALL lanes, not just lane zero.
+  // One bit per (instruction ID, lane), persistent across asynchronous
+  // per-lane completion pulses.
+  logic [NrVInsn-1:0][NrLanes-1:0] camta_lanes_done_d, camta_lanes_done_q;
+  logic [NrVInsn-1:0] camta_all_done;
+
   logic [NrVFUs-1:0] insn_queue_cnt_en, insn_queue_cnt_down, insn_queue_cnt_up;
   // Each FU has its own ready signal
   logic [NrVFUs-1:0] vinsn_queue_ready;
@@ -356,6 +372,24 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
     // Default assignments
     state_d               = state_q;
     pe_vinsn_running_d    = pe_vinsn_running_q;
+    // Collect completion separately from each lane. Completion pulses are
+    // not necessarily aligned across lanes, and non-CAMTA completion IDs
+    // must never decrement CAMTA's queue counter.
+    camta_owned_d         = camta_owned_q;
+    camta_lanes_done_d    = camta_lanes_done_q;
+    camta_all_done        = '0;
+    for (int id = 0; id < NrVInsn; id++) begin
+      if (camta_owned_q[id]) begin
+        for (int l = 0; l < NrLanes; l++) begin
+          if (pe_resp_i[l].vinsn_done[id]) camta_lanes_done_d[id][l] = 1'b1;
+        end
+        if (&camta_lanes_done_d[id]) begin
+          camta_all_done[id]     = 1'b1;
+          camta_owned_d[id]      = 1'b0;
+          camta_lanes_done_d[id] = '0;
+        end
+      end
+    end
     read_list_d           = read_list_q;
     write_list_d          = write_list_q;
     global_hazard_table_d = global_hazard_table_o;
@@ -490,6 +524,10 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
             end else begin
               // Acknowledge instruction
               ara_req_ready_o = 1'b1;
+              if (vfu(ara_req_i.op) == VFU_Camta) begin
+                camta_owned_d[vinsn_id_n]      = 1'b1;
+                camta_lanes_done_d[vinsn_id_n] = '0;
+              end
 
               // Remember that the vector instruction is running
               unique case (vfu(ara_req_i.op))
@@ -580,6 +618,8 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
   always_ff @(posedge clk_i or negedge rst_ni) begin: p_sequencer_ff
     if (!rst_ni) begin
       state_q <= IDLE;
+      camta_owned_q <= '0;
+      camta_lanes_done_q <= '0;
 
       read_list_q  <= '0;
       write_list_q <= '0;
@@ -595,6 +635,8 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
       running_mask_insn_q <= 1'b0;
     end else begin
       state_q <= state_d;
+      camta_owned_q <= camta_owned_d;
+      camta_lanes_done_q <= camta_lanes_done_d;
 
       read_list_q  <= read_list_d;
       write_list_q <= write_list_d;
@@ -645,6 +687,49 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
   assign insn_queue_done[VFU_SlideUnit] = |pe_resp_i[NrLanes+OffsetSlide].vinsn_done;
   // Dummy counter, just for compatibility
   assign insn_queue_done[VFU_None]      = insn_queue_cnt_up[VFU_None];
+  // Decrement exactly once after every lane has reported completion for
+  // an instruction ID owned by CAMTA.
+  assign insn_queue_done[VFU_Camta] = |camta_all_done;
+
+  // Simulation-only retirement scoreboard. Enable with CAMTA_RETIRE_MONITOR.
+  // This observes the *real* Ara sequencer, not a copy of its completion FSM.
+`ifdef CAMTA_RETIRE_MONITOR
+  integer camta_mon_completions;
+  integer camta_mon_staggered;
+  always_ff @(posedge clk_i or negedge rst_ni) begin : p_camta_retirement_monitor
+    if (!rst_ni) begin
+      camta_mon_completions <= 0;
+      camta_mon_staggered <= 0;
+    end else begin
+      // Multiple complete IDs would produce only ONE decrement in
+      // insn_queue_done[VFU_Camta]. Detect this unsupported situation.
+      assert ($onehot0(camta_all_done))
+        else $fatal(1, "CAMTA_RETIRE: simultaneous instruction completions collapse into one queue decrement");
+      assert (insn_queue_done[VFU_Camta] == (|camta_all_done))
+        else $fatal(1, "CAMTA_RETIRE: global queue-done mismatch");
+      for (int id = 0; id < NrVInsn; id++) begin
+        logic [NrLanes-1:0] new_lane_done;
+        new_lane_done = camta_lanes_done_q[id];
+        for (int l = 0; l < NrLanes; l++) begin
+          if (pe_resp_i[l].vinsn_done[id]) new_lane_done[l] = 1'b1;
+        end
+        if (camta_all_done[id]) begin
+          assert (camta_owned_q[id])
+            else $fatal(1, "CAMTA_RETIRE: completion of unowned instruction id=%0d", id);
+          assert (&new_lane_done)
+            else $fatal(1, "CAMTA_RETIRE: early completion id=%0d lanes=%b", id, new_lane_done);
+          camta_mon_completions <= camta_mon_completions + 1;
+          $display("CAMTA_RETIRE: PASS id=%0d all_lanes=%b cycle_time=%0t", id, new_lane_done, $time);
+        end else if (camta_owned_q[id] && (|new_lane_done) && !(&new_lane_done)) begin
+          // This is the condition the stress test should deliberately create.
+          camta_mon_staggered <= camta_mon_staggered + 1;
+          assert (!camta_all_done[id])
+            else $fatal(1, "CAMTA_RETIRE: retirement before all lanes completed");
+        end
+      end
+    end
+  end
+`endif
 
   // Register the incoming instruction if it is valid
   assign accepted_insn = ara_req_valid_i & (ara_req_token_q != ara_req_i.token);

@@ -57,6 +57,14 @@ module ara import ara_pkg::*; #(
     // Interface with Ariane
     input  cva6_to_acc_t      acc_req_i,
     output acc_to_cva6_t      acc_resp_o,
+    // CAMTA configuration programming handshake (connect at Ara's parent).
+    // stage_we captures a complete 239-bit image. Commit is accepted only
+    // when commit_ready is high; ack pulses when it becomes active.
+    input  logic                camta_cfg_stage_we_i,
+    input  logic [238:0]        camta_cfg_stage_data_i,
+    input  logic                camta_cfg_commit_valid_i,
+    output logic                camta_cfg_commit_ready_o,
+    output logic                camta_cfg_commit_ack_o,
     // AXI interface
     output axi_req_t          axi_req_o,
     input  axi_resp_t         axi_resp_i
@@ -184,6 +192,35 @@ module ara import ara_pkg::*; #(
   ara_resp_t                    ara_resp;
   logic                         ara_resp_valid;
   logic                         ara_idle;
+  // A single committed image is shared by all lanes. The interface is a
+  // valid/ready transaction: software must hold commit_valid until ready.
+  logic [238:0] camta_active_cfg;
+  logic [NrLanes-1:0] camta_lane_idle;
+  logic camta_cfg_commit_pending, camta_cfg_issue_enable;
+  logic camta_cfg_committed_q;
+  logic camta_cfg_commit_fire;
+  assign camta_cfg_commit_ready_o = ara_idle && (&camta_lane_idle) &&
+                                    !camta_cfg_commit_pending &&
+                                    !camta_cfg_stage_we_i;
+  assign camta_cfg_commit_fire = camta_cfg_commit_valid_i &&
+                                 camta_cfg_commit_ready_o;
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) camta_cfg_committed_q <= 1'b0;
+    else if (camta_cfg_commit_ack_o) camta_cfg_committed_q <= 1'b1;
+  end
+
+  camta_shared_config #(.N_INST(NrLanes)) i_camta_shared_config (
+    .clk_i(clk_i),
+    .rst_ni(rst_ni),
+    .stage_we_i(camta_cfg_stage_we_i),
+    .stage_data_i(camta_cfg_stage_data_i),
+    .commit_i(camta_cfg_commit_fire),
+    .idle_i(camta_lane_idle),
+    .active_cfg_o(camta_active_cfg),
+    .commit_ack_o(camta_cfg_commit_ack_o),
+    .commit_pending_o(camta_cfg_commit_pending),
+    .issue_enable_o(camta_cfg_issue_enable)
+  );
   // Interface with the VSTU
   logic                         core_st_pending;
   logic                         load_complete;
@@ -383,6 +420,10 @@ module ara import ara_pkg::*; #(
       .scan_data_i                     (1'b0                                ),
       .scan_data_o                     (/* Unused */                        ),
       .lane_id_i                       (lane[idx_width(NrLanes)-1:0]        ),
+      .camta_cfg_i                     (camta_active_cfg                   ),
+      .camta_cfg_admit_i               (camta_cfg_committed_q &&
+                                         camta_cfg_issue_enable            ),
+      .camta_cfg_idle_o                (camta_lane_idle[lane]              ),
       // Interface with the dispatcher
       .vxsat_flag_o                    (vxsat_flag[lane]                    ),
       .alu_vxrm_i                      (alu_vxrm[lane]                      ),

@@ -926,6 +926,32 @@ module ara_dispatcher import ara_pkg::*; import rvv_pkg::*; #(
                     ara_req.conversion_vs2 = OpQueueConversionSExt2;
                     ara_req.cvt_resize     = CVT_WIDE;
                   end
+                  // Experimental CAMTA prototype encoding: OPIVV, funct6=111110,
+                  // rs1=0, vm=1, SEW=16, LMUL=1. This is an Ara-local
+                  // nonstandard opcode selection, NOT a ratified RVV encoding.
+                  // The CAMTA VFU issue metadata/configuration path is not yet
+                  // connected. Keep instruction illegal until it is complete,
+                  // preventing a deadlock or writes to VRF address zero.
+                  6'b111110: begin
+                    ara_req.op = ara_pkg::VCAMTA;
+                    ara_req.use_vs1 = 1'b0;
+`ifdef CAMTA_ENABLE_EXPERIMENTAL
+                    // Prototype supports only unmasked SEW16 LMUL=1, rs1=0,
+                    // vstart=0, nonzero vl, and full four-element lane words.
+                    // The last restriction avoids unsupported lane-local
+                    // partial/start behavior until verified by an Ara test.
+                    if (insn.varith_type.rs1 != 5'd0 ||
+                        !insn.varith_type.vm ||
+                        csr_vtype_q.vsew != EW16 ||
+                        csr_vtype_q.vlmul != LMUL_1 ||
+                        csr_vstart_q != '0 ||
+                        csr_vl_q == '0 ||
+                        (csr_vl_q % (NrLanes*4)) != '0)
+                      illegal_insn = 1'b1;
+`else
+                    illegal_insn = 1'b1;
+`endif
+                  end
                   default: illegal_insn = 1'b1;
                 endcase
 

@@ -57,6 +57,12 @@ module ara_system import axi_pkg::*; import ara_pkg::*; #(
   ) (
     input  logic                    clk_i,
     input  logic                    rst_ni,
+    // CAMTA configuration programming (prototype external pins)
+    input  logic         camta_cfg_stage_we_i,
+    input  logic [238:0] camta_cfg_stage_data_i,
+    input  logic         camta_cfg_commit_valid_i,
+    output logic         camta_cfg_commit_ready_o,
+    output logic         camta_cfg_commit_ack_o,
     input  logic             [63:0] boot_addr_i,
     input                     [2:0] hart_id_i,
     // Scan chain
@@ -248,6 +254,11 @@ module ara_system import axi_pkg::*; import ara_pkg::*; #(
   ) i_ara (
     .clk_i           (clk_i         ),
     .rst_ni          (rst_ni        ),
+    .camta_cfg_stage_we_i     (camta_cfg_stage_we_i),
+    .camta_cfg_stage_data_i   (camta_cfg_stage_data_i),
+    .camta_cfg_commit_valid_i (camta_cfg_commit_valid_i),
+    .camta_cfg_commit_ready_o (camta_cfg_commit_ready_o),
+    .camta_cfg_commit_ack_o   (camta_cfg_commit_ack_o),
     .scan_enable_i   (scan_enable_i ),
     .scan_data_i     (1'b0          ),
     .scan_data_o     (/* Unused */  ),

@@ -65,6 +65,25 @@ module vector_fus_stage import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg
     output elen_t                             mfpu_result_wdata_o,
     output strb_t                             mfpu_result_be_o,
     input  logic                              mfpu_result_gnt_i,
+    // CAMTA bring-up interface (pre-addressed word injection; NOT decoder-routed yet)
+    input  logic                              camta_issue_valid_i,
+    output logic                              camta_issue_ready_o,
+    input  elen_t                             camta_issue_data_i,
+    input  logic [3:0]                        camta_issue_mask_i,
+    input  vid_t                              camta_issue_id_i,
+    input  vaddr_t                            camta_issue_addr_i,
+    input  strb_t                             camta_issue_be_i,
+    input  logic                              camta_issue_last_i,
+    input  logic [238:0]                      camta_cfg_i,
+    output logic                              camta_result_req_o,
+    output vid_t                              camta_result_id_o,
+    output vaddr_t                            camta_result_addr_o,
+    output elen_t                             camta_result_wdata_o,
+    output strb_t                             camta_result_be_o,
+    input  logic                              camta_result_gnt_i,
+    output vid_t                              camta_done_id_o,
+    output logic                              camta_done_valid_o,
+    output logic                              camta_idle_o,
     // Interface with the Slide Unit
     input  elen_t                             sldu_operand_i,
     output logic                              sldu_alu_req_valid_o,
@@ -205,6 +224,33 @@ module vector_fus_stage import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg
     .mask_i               (mask_i                          ),
     .mask_valid_i         (mask_valid_i                    ),
     .mask_ready_o         (mfpu_mask_ready                 )
+  );
+
+  // Dedicated CAMTA execution engine: does not modify VALU or MFPU.
+  // The instruction scheduler and VRF arbiter are NOT yet connected here.
+  camta_vfu #(
+    .ID_W($bits(vid_t)),
+    .ADDR_W($bits(vaddr_t))
+  ) i_camta_vfu (
+    .clk_i(clk_i), .rst_ni(rst_ni),
+    .issue_valid_i(camta_issue_valid_i),
+    .issue_ready_o(camta_issue_ready_o),
+    .issue_data_i(camta_issue_data_i),
+    .issue_mask_i(camta_issue_mask_i),
+    .issue_id_i(camta_issue_id_i),
+    .issue_addr_i(camta_issue_addr_i),
+    .issue_be_i(camta_issue_be_i),
+    .issue_last_i(camta_issue_last_i),
+    .cfg_i(camta_cfg_i),
+    .wb_req_o(camta_result_req_o),
+    .wb_gnt_i(camta_result_gnt_i),
+    .wb_id_o(camta_result_id_o),
+    .wb_addr_o(camta_result_addr_o),
+    .wb_be_o(camta_result_be_o),
+    .wb_data_o(camta_result_wdata_o),
+    .done_id_o(camta_done_id_o),
+    .done_valid_o(camta_done_valid_o),
+    .idle_o(camta_idle_o)
   );
 
 endmodule : vector_fus_stage
