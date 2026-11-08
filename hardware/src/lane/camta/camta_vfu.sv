@@ -8,6 +8,7 @@ module camta_vfu #(
   parameter int ID_W = 4,
   parameter int ADDR_W = 12,
   parameter int META_DEPTH = 8,
+  parameter bit CAMTA_PARALLEL = 1'b0,
   parameter int PTR_W = $clog2(META_DEPTH),
   parameter int CNT_W = $clog2(META_DEPTH+1)
 )(
@@ -60,6 +61,15 @@ module camta_vfu #(
   assign done_id_o = meta_q[rd_q].id;
   assign idle_o = data_idle && (count_q == 0);
 
+  generate if (CAMTA_PARALLEL) begin : gen_parallel
+    camta_lane64_parallel #(.INPUT_DEPTH(4), .OUTPUT_DEPTH(8)) u_engine (
+      .clk_i(clk_i), .rst_ni(rst_ni),
+      .word_valid_i(push), .word_ready_o(data_in_ready),
+      .word_data_i(issue_data_i), .word_mask_i(issue_mask_i),
+      .result_valid_o(data_out_valid), .result_ready_i(pop),
+      .result_data_o(data_out), .cfg_i(cfg_i), .idle_o(data_idle)
+    );
+  end else begin : gen_serial
   camta_lane64_buffered #(.WORD_DEPTH(4)) u_engine (
     .clk_i(clk_i), .rst_ni(rst_ni),
     .word_valid_i(push), .word_ready_o(data_in_ready),
@@ -67,6 +77,8 @@ module camta_vfu #(
     .result_valid_o(data_out_valid), .result_ready_i(pop),
     .result_data_o(data_out), .cfg_i(cfg_i), .idle_o(data_idle)
   );
+
+  end endgenerate
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin

@@ -10,6 +10,7 @@
 module vector_fus_stage import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::idx_width; #(
     parameter  int           unsigned NrLanes         = 0,
     parameter  int           unsigned VLEN            = 0,
+    parameter  bit                    CAMTA_PARALLEL  = 1'b0,
     parameter  config_pkg::cva6_cfg_t CVA6Cfg         = cva6_config_pkg::cva6_cfg,
     // Support for floating-point data types
     parameter  fpu_support_e          FPUSupport      = FPUSupportHalfSingleDouble,
@@ -229,6 +230,7 @@ module vector_fus_stage import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg
   // Dedicated CAMTA execution engine: does not modify VALU or MFPU.
   // The instruction scheduler and VRF arbiter are NOT yet connected here.
   camta_vfu #(
+    .CAMTA_PARALLEL(CAMTA_PARALLEL),
     .ID_W($bits(vid_t)),
     .ADDR_W($bits(vaddr_t))
   ) i_camta_vfu (

@@ -39,7 +39,10 @@ def main():
     cfg_rc = run(cfg+['enable'],cwd=ROOT).returncode
     if cfg_rc != 0: sys.exit('Could not enable correct benchmark configuration')
     enabled = True
-    hw_rc=call(['make','-C','hardware','verilate'],LOGS/'config_build.log')
+    parallel = os.environ.get('CAMTA_PARALLEL', '0')
+    if parallel not in ('0', '1'):
+        sys.exit('CAMTA_PARALLEL must be 0 or 1')
+    hw_rc=call(['make','-C','hardware','verilate',f'camta_parallel={parallel}'],LOGS/'config_build.log')
     if hw_rc != 0:
         run(cfg+['restore'],cwd=ROOT)
         sys.exit('Could not build CAMTA configured harness')

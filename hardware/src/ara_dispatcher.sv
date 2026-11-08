@@ -952,6 +952,28 @@ module ara_dispatcher import ara_pkg::*; import rvv_pkg::*; #(
                     illegal_insn = 1'b1;
 `endif
                   end
+                  // Experimental CAMTA.CFG: OPIVV funct6=111111, vm=1,
+                  // rs1=rd=0.  Four 64-bit elements in vs2 (256-bit image),
+                  // assembled from one word per Ara lane.  This encoding is
+                  // project-local and is not part of standard RVV.
+                  6'b111111: begin
+                    ara_req.op      = ara_pkg::VCAMTACFG;
+                    ara_req.use_vs1 = 1'b0;
+                    ara_req.use_vd  = 1'b0;
+`ifdef CAMTA_ENABLE_EXPERIMENTAL
+                    if (NrLanes != 4 ||
+                        insn.varith_type.rs1 != 5'd0 ||
+                        insn.varith_type.rd != 5'd0 ||
+                        !insn.varith_type.vm ||
+                        csr_vtype_q.vsew != EW64 ||
+                        csr_vtype_q.vlmul != LMUL_1 ||
+                        csr_vstart_q != '0 ||
+                        csr_vl_q != 4)
+                      illegal_insn = 1'b1;
+`else
+                    illegal_insn = 1'b1;
+`endif
+                  end
                   default: illegal_insn = 1'b1;
                 endcase
 

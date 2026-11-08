@@ -292,8 +292,9 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
       unique case (pe_req.vfu)
         // CAMTA has its own operand queue. Decode currently never selects this VFU.
         // Keeping issue disabled until metadata/writeback completion is integrated.
-        VFU_Camta: pe_req_ready = camta_cmd_ready_i &&
-                                !operand_request_valid_o[CamtaA];
+        VFU_Camta: pe_req_ready = !operand_request_valid_o[CamtaA] &&
+                    (pe_req.op == VCAMTACFG ?
+                       !vfu_operation_valid_o : camta_cmd_ready_i);
         VFU_Alu : begin
           pe_req_ready = !(operand_request_valid_o[AluA] ||
             operand_request_valid_o[AluB ] ||
@@ -399,7 +400,7 @@ module lane_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::
           operand_request[CamtaA] = '{
             id        : pe_req.id,
             vs        : pe_req.vs2,
-            eew       : EW16,
+            eew       : pe_req.op == VCAMTACFG ? EW64 : EW16,
             conv      : OpQueueConversionNone,
             scale_vl  : 1'b0,
             cvt_resize: CVT_SAME,

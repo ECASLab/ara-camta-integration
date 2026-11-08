@@ -12,6 +12,11 @@
 module lane import ara_pkg::*; import rvv_pkg::*; #(
     parameter  int           unsigned NrLanes               = 1, // Number of lanes
     parameter  int           unsigned VLEN                  = 0,
+`ifdef CAMTA_FOUR_WAY
+    parameter  bit                    CAMTA_PARALLEL        = 1'b1,
+`else
+    parameter  bit                    CAMTA_PARALLEL        = 1'b0,
+`endif
     parameter  config_pkg::cva6_cfg_t CVA6Cfg               = cva6_config_pkg::cva6_cfg,
     // Support for floating-point data types
     parameter  fpu_support_e          FPUSupport            = FPUSupportHalfSingleDouble,
@@ -46,6 +51,11 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     input  logic [238:0]                                   camta_cfg_i,
     input  logic                                           camta_cfg_admit_i,
     output logic                                           camta_cfg_idle_o,
+    // One 64-bit configuration word from this lane's existing CAMTA VRF queue.
+    output logic                                           camta_cfg_word_valid_o,
+    input  logic                                           camta_cfg_word_ready_i,
+    output logic [63:0]                                    camta_cfg_word_data_o,
+    input  logic                                           camta_cfg_complete_i,
     // Lane ID
     input  logic     [cf_math_pkg::idx_width(NrLanes)-1:0] lane_id_i,
     // Interface with the dispatcher
@@ -270,7 +280,8 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     .vfu_operation_o        (vfu_operation        ),
     .vfu_operation_valid_o  (vfu_operation_valid  ),
     .alu_ready_i            (alu_ready            ),
-    .camta_cmd_ready_i      (camta_bridge_cmd_ready),
+    .camta_cmd_ready_i      ((vfu_operation.op == VCAMTACFG) ?
+                              !camta_cfg_word_pending_q : camta_bridge_cmd_ready),
     .alu_vinsn_done_i       (alu_vinsn_done       ),
     .mfpu_ready_i           (mfpu_ready           ),
     .mfpu_vinsn_done_i      (mfpu_vinsn_done      ),
@@ -449,11 +460,41 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
   logic camta_done_valid;
   logic camta_idle;
   logic [NrVInsn-1:0] camta_vinsn_done;
+  logic camta_cfg_word_pending_q, camta_cfg_word_sent_q;
+  vid_t camta_cfg_cmd_id_q;
+  logic camta_cfg_cmd_fire;
+  // The lane command is held until accepted by the lane sequencer.
+  assign camta_cfg_cmd_fire = vfu_operation_valid &&
+      (vfu_operation.op == VCAMTACFG) && !camta_cfg_word_pending_q;
+  assign camta_cfg_word_valid_o = camta_cfg_word_pending_q &&
+      !camta_cfg_word_sent_q && camta_operand_valid;
+  assign camta_cfg_word_data_o = camta_operand;
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      camta_cfg_word_pending_q <= 1'b0;
+      camta_cfg_word_sent_q <= 1'b0;
+      camta_cfg_cmd_id_q <= '0;
+    end else begin
+      if (camta_cfg_cmd_fire) begin
+        camta_cfg_word_pending_q <= 1'b1;
+        camta_cfg_word_sent_q <= 1'b0;
+        camta_cfg_cmd_id_q <= vfu_operation.id;
+      end
+      if (camta_cfg_word_valid_o && camta_cfg_word_ready_i)
+        camta_cfg_word_sent_q <= 1'b1;
+      if (camta_cfg_complete_i) begin
+        camta_cfg_word_pending_q <= 1'b0;
+        camta_cfg_word_sent_q <= 1'b0;
+      end
+    end
+  end
   // Completion is qualified by the instruction ID; it is not an
   // unqualified decrement of CAMTA instruction queue accounting.
   always_comb begin
     camta_vinsn_done = '0;
     if (camta_done_valid) camta_vinsn_done[camta_done_id] = 1'b1;
+    if (camta_cfg_complete_i && camta_cfg_word_pending_q)
+      camta_vinsn_done[camta_cfg_cmd_id_q] = 1'b1;
   end
   // CAMTA lane-local bridge.  Admission stays disabled until a committed
   // configuration register and a backpressured sequencer command are wired.
@@ -464,7 +505,8 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
   // lane sequencer, while the bridge is active, or while writes are pending.
   assign camta_cfg_idle_o = camta_idle && !camta_bridge_busy &&
                             !(vfu_operation_valid &&
-                              vfu_operation.vfu == VFU_Camta);
+                              vfu_operation.vfu == VFU_Camta &&
+                              vfu_operation.op != VCAMTACFG);
   logic camta_bridge_cmd_reject;
   logic [3:0] camta_bridge_mask;
   vid_t camta_bridge_id;
@@ -481,7 +523,8 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     .WORDS_PER_VREG(VLEN / NrLanes / $bits(elen_t))
   ) i_camta_issue_bridge (
     .clk_i(clk_i), .rst_ni(rst_ni),
-    .cmd_valid_i(vfu_operation_valid && (vfu_operation.vfu == VFU_Camta)),
+    .cmd_valid_i(vfu_operation_valid && (vfu_operation.vfu == VFU_Camta) &&
+                 (vfu_operation.op != VCAMTACFG)),
     .cmd_ready_o(camta_bridge_cmd_ready),
     .cmd_reject_o(camta_bridge_cmd_reject),
     .cmd_id_i(vfu_operation.id), .cmd_vd_i(vfu_operation.vd),
@@ -554,7 +597,8 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
     // CAMTA independent operand queue
     .camta_operand_o                  (camta_operand                     ),
     .camta_operand_valid_o            (camta_operand_valid               ),
-    .camta_operand_ready_i            (camta_operand_ready               ),
+    .camta_operand_ready_i            (camta_cfg_word_pending_q ?
+          (!camta_cfg_word_sent_q && camta_cfg_word_ready_i) : camta_operand_ready),
     // Store Unit
     .stu_operand_o                    (stu_operand_o                      ),
     .stu_operand_valid_o              (stu_operand_valid_o                ),
@@ -584,6 +628,7 @@ module lane import ara_pkg::*; import rvv_pkg::*; #(
   vector_fus_stage #(
     .NrLanes        (NrLanes        ),
     .VLEN           (VLEN           ),
+    .CAMTA_PARALLEL (CAMTA_PARALLEL  ),
     .CVA6Cfg        (CVA6Cfg        ),
     .FPUSupport     (FPUSupport     ),
     .FPExtSupport   (FPExtSupport   ),

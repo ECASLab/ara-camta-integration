@@ -107,6 +107,10 @@ vlog_args += -work $(library)
 # Bender
 # Defines
 bender_defs += --define NR_LANES=$(nr_lanes) --define VLEN=$(vlen) --define ARIANE_ACCELERATOR_PORT=1
+# Optional four-core CAMTA per vector lane; default preserves verified serial RTL.
+ifeq ($(camta_parallel),1)
+  bender_defs += --define CAMTA_FOUR_WAY=1
+endif
 bender_defs_veril := $(bender_defs) --define COMMON_CELLS_ASSERTS_OFF --define CAMTA_ENABLE_EXPERIMENTAL=1
 # Targets
 bender_common_targs := -t rtl -t cv64a6_imafdcv_sv39 -t tech_cells_generic_include_tc_sram -t tech_cells_generic_include_tc_clk -t exclude_first_pass_decoder

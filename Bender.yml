@@ -68,9 +68,11 @@ sources:
     - hardware/src/lane/camta/camta_symmetry_post.v
     - hardware/src/lane/camta/camta_unit_core.v
     - hardware/src/lane/camta/camta_shared_config.sv
+    - hardware/src/lane/camta/camta_cfg_gather.sv
     - hardware/src/lane/camta/camta_stream_adapter.sv
     - hardware/src/lane/camta/camta_lane64_adapter.sv
     - hardware/src/lane/camta/camta_lane64_buffered.sv
+    - hardware/src/lane/camta/camta_lane64_parallel.sv
     - hardware/src/lane/camta/camta_issue_metadata.sv
     - hardware/src/lane/camta/camta_issue_bridge.sv
     - hardware/src/lane/camta/camta_vfu.sv

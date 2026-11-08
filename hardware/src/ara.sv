@@ -199,11 +199,40 @@ module ara import ara_pkg::*; #(
   logic camta_cfg_commit_pending, camta_cfg_issue_enable;
   logic camta_cfg_committed_q;
   logic camta_cfg_commit_fire;
-  assign camta_cfg_commit_ready_o = ara_idle && (&camta_lane_idle) &&
-                                    !camta_cfg_commit_pending &&
-                                    !camta_cfg_stage_we_i;
-  assign camta_cfg_commit_fire = camta_cfg_commit_valid_i &&
-                                 camta_cfg_commit_ready_o;
+  logic cfg_gather_start, cfg_gather_busy;
+  logic cfg_gather_stage_we, cfg_gather_commit_valid;
+  logic cfg_gather_commit_ready, cfg_gather_complete;
+  logic [238:0] cfg_gather_stage_data;
+  logic [NrLanes-1:0] cfg_word_valid, cfg_word_ready;
+  logic [NrLanes-1:0][63:0] cfg_word_data;
+  logic cfg_sw_commit_fire;
+  // CAMTA.CFG is issued only after all older vector instructions retire.
+  // It is itself outstanding, so the internal commit must not require ara_idle.
+  assign cfg_gather_start = pe_req_valid && (pe_req.op == VCAMTACFG) &&
+                             (&pe_req_ready[NrLanes-1:0]);
+  assign cfg_gather_commit_ready = (&camta_lane_idle) &&
+        !camta_cfg_commit_pending && !cfg_gather_stage_we &&
+        !camta_cfg_stage_we_i && !camta_cfg_commit_valid_i;
+  assign cfg_sw_commit_fire = cfg_gather_commit_valid && cfg_gather_commit_ready;
+
+  camta_cfg_gather #(.LANES(NrLanes)) i_camta_cfg_gather (
+    .clk_i(clk_i), .rst_ni(rst_ni),
+    .start_valid_i(cfg_gather_start), .start_ready_o(),
+    .word_valid_i(cfg_word_valid), .word_ready_o(cfg_word_ready),
+    .word_data_i(cfg_word_data),
+    .stage_we_o(cfg_gather_stage_we), .stage_data_o(cfg_gather_stage_data),
+    .commit_valid_o(cfg_gather_commit_valid),
+    .commit_ready_i(cfg_gather_commit_ready),
+    .commit_ack_i(camta_cfg_commit_ack_o && cfg_gather_busy),
+    .completion_valid_o(cfg_gather_complete),
+    .completion_ready_i(pe_scalar_resp_ready),
+    .busy_o(cfg_gather_busy)
+  );
+  assign camta_cfg_commit_ready_o = !cfg_gather_busy && ara_idle &&
+           (&camta_lane_idle) && !camta_cfg_commit_pending &&
+           !camta_cfg_stage_we_i;
+  assign camta_cfg_commit_fire = cfg_sw_commit_fire ||
+      (camta_cfg_commit_valid_i && camta_cfg_commit_ready_o);
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) camta_cfg_committed_q <= 1'b0;
     else if (camta_cfg_commit_ack_o) camta_cfg_committed_q <= 1'b1;
@@ -212,8 +241,10 @@ module ara import ara_pkg::*; #(
   camta_shared_config #(.N_INST(NrLanes)) i_camta_shared_config (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
-    .stage_we_i(camta_cfg_stage_we_i),
-    .stage_data_i(camta_cfg_stage_data_i),
+    .stage_we_i(cfg_gather_stage_we ||
+                (camta_cfg_stage_we_i && !cfg_gather_busy)),
+    .stage_data_i(cfg_gather_stage_we ? cfg_gather_stage_data :
+                  camta_cfg_stage_data_i),
     .commit_i(camta_cfg_commit_fire),
     .idle_i(camta_lane_idle),
     .active_cfg_o(camta_active_cfg),
@@ -338,8 +369,10 @@ module ara import ara_pkg::*; #(
     // Interface with the operand requesters
     .global_hazard_table_o (global_hazard_table      ),
     // Interface with the lane 0
-    .pe_scalar_resp_i      (pe_req.op inside{[VCPOP:VFIRST]} ? result_scalar : masku_operand[0][1]), // MaskB OpQueue
-    .pe_scalar_resp_valid_i(pe_req.op inside{[VCPOP:VFIRST]} ? result_scalar_valid : masku_operand_valid[0][1]), // MaskB OpQueue Valid
+    .pe_scalar_resp_i      (ara_req.op == VCAMTACFG ? '0 :
+         (pe_req.op inside{[VCPOP:VFIRST]} ? result_scalar : masku_operand[0][1])),
+    .pe_scalar_resp_valid_i(ara_req.op == VCAMTACFG ? cfg_gather_complete :
+         (pe_req.op inside{[VCPOP:VFIRST]} ? result_scalar_valid : masku_operand_valid[0][1])),
     .pe_scalar_resp_ready_o(pe_scalar_resp_ready     ),
     // Interface with the address generator
     .addrgen_ack_i         (addrgen_ack              ),
@@ -424,6 +457,11 @@ module ara import ara_pkg::*; #(
       .camta_cfg_admit_i               (camta_cfg_committed_q &&
                                          camta_cfg_issue_enable            ),
       .camta_cfg_idle_o                (camta_lane_idle[lane]              ),
+      .camta_cfg_word_valid_o          (cfg_word_valid[lane]               ),
+      .camta_cfg_word_ready_i          (cfg_word_ready[lane]               ),
+      .camta_cfg_word_data_o           (cfg_word_data[lane]                ),
+      .camta_cfg_complete_i            (cfg_gather_complete &&
+                                         pe_scalar_resp_ready              ),
       // Interface with the dispatcher
       .vxsat_flag_o                    (vxsat_flag[lane]                    ),
       .alu_vxrm_i                      (alu_vxrm[lane]                      ),

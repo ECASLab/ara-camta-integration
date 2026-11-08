@@ -246,7 +246,7 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
       [VSE:VSXE]           : vfu = VFU_StoreUnit;
       [VSLIDEUP:VSLIDEDOWN]: vfu = VFU_SlideUnit;
       [VMVXS:VFMVFS]       : vfu = VFU_None;
-      VCAMTA               : vfu = VFU_Camta;
+      VCAMTA, VCAMTACFG    : vfu = VFU_Camta;
       default              : vfu = VFU_None;
     endcase
   endfunction : vfu
@@ -290,7 +290,7 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
       [VMVXS:VFMVFS]:
         for (int i = 0; i < NrVFUs; i++)
           if (i == VFU_None) target_vfus[i] = 1'b1;
-      VCAMTA:
+      VCAMTA, VCAMTACFG:
         for (int i = 0; i < NrVFUs; i++)
           if (i == VFU_Camta) target_vfus[i] = 1'b1;
     endcase
@@ -437,7 +437,10 @@ module ara_sequencer import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::i
         end else if (ara_req_valid_i) begin
           // The target PE is ready, and we can handle another running vector instruction
           // Let instructions with priority pass be issued
-          if (&vinsn_queue_issue && !stall_lanes_desynch && !vinsn_running_full) begin
+          if (&vinsn_queue_issue && !stall_lanes_desynch && !vinsn_running_full &&
+              // Configuration is a serialization point. Older instructions
+              // must have retired before the new config instruction is issued.
+              ((ara_req_i.op != VCAMTACFG) || ara_idle_o)) begin
             ///////////////
             //  Hazards  //
             ///////////////

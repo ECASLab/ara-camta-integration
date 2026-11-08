@@ -173,7 +173,9 @@ package ara_pkg;
     // Store instructions
     VSE, VSSE, VSXE,
     // Experimental CAMTA RVV unary operation (SEW=16).
-    VCAMTA
+    VCAMTA,
+    // Experimental: load globally shared CAMTA parameters from vs2.
+    VCAMTACFG
   } ara_op_e;
 
   // Return true if op is a load operation
