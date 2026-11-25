@@ -1,0 +1,48 @@
+[*]
+[*] GTKWave Analyzer v3.3.104 (w)1999-2020 BSI
+[*] Thu Nov 12 03:21:57 2026
+[*]
+[dumpfile] "/home/emilio/MScThesis/ara-camta/hardware/sim.fst"
+[dumpfile_mtime] "Thu Nov 12 02:02:59 2026"
+[dumpfile_size] 1382117
+[savefile] "/home/emilio/MScThesis/ara-camta/verification/camta_waveforms/execution.gtkw"
+[timestart] 2061
+[size] 1908 987
+[pos] 32767 33559
+*-2.024857 2082 2065 2073 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] TOP.
+[treeopen] TOP.ara_tb_verilator.
+[treeopen] TOP.ara_tb_verilator.dut.
+[treeopen] TOP.ara_tb_verilator.dut.i_ara_soc.
+[treeopen] TOP.ara_tb_verilator.dut.i_ara_soc.i_system.
+[treeopen] TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.
+[treeopen] TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].
+[treeopen] TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.
+[treeopen] TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_camta_issue_bridge.
+[treeopen] TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.
+[sst_width] 493
+[signals_width] 234
+[sst_expanded] 1
+[sst_vpaned_height] 500
+@28
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.clk
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.start
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.valid_pre
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.valid_s1
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.valid_s2
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.valid_s3
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.done
+@22
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.x_in[15:0]
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.y_out[15:0]
+@28
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.neg_pre
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.mode_pre[1:0]
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.region_front[1:0]
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.sym_mode_pre[2:0]
+@22
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.x_eval_pre[15:0]
+@29
+TOP.ara_tb_verilator.dut.i_ara_soc.i_system.i_ara.gen_lanes[0].i_lane.i_vfus.i_camta_vfu.gen_serial.u_engine.u_lane.u_stream.u_core.degree_pre[1:0]
+[pattern_trace] 1
+[pattern_trace] 0
