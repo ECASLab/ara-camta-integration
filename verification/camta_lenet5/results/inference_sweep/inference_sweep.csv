@@ -1,0 +1,16 @@
+samples,backend,metric,value,unit,host_correct,host_accuracy_pct,log
+10,arch0,accuracy,10,correct_images,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch0_10_accuracy.log
+10,arch1,accuracy,10,correct_images,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch1_10_accuracy.log
+10,sw,total,2619191,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_sw_10_total.log
+10,sw,tanh,382914,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_sw_10_tanh.log
+10,sw,exp,355,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_sw_10_exp.log
+10,arch0,total,2343462,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch0_10_total.log
+10,arch0,tanh,91807,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch0_10_tanh.log
+10,arch0,exp,562,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch0_10_exp.log
+10,arch0,cfg,119,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch0_10_cfg.log
+10,arch0,exec,4232,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch0_10_exec.log
+10,arch1,total,2341148,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch1_10_total.log
+10,arch1,tanh,89498,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch1_10_tanh.log
+10,arch1,exp,557,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch1_10_exp.log
+10,arch1,cfg,119,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch1_10_cfg.log
+10,arch1,exec,1918,average_cycles_per_image,10,100.0,verification/camta_lenet5/results/inference_sweep/sim_arch1_10_exec.log

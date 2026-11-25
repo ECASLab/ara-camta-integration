@@ -1,0 +1,434 @@
+{
+  "scope": "All five original Alveo MaxAE profiles; VL=16,64,128,256",
+  "verification": "Full per-element RVV==CAMTA check for every function and VL before measurement",
+  "benchmark": "RVV load, region/coefficient selection, fixed-point polynomial, symmetry, store and fence; CAMTA CFG excluded from timed region",
+  "caveat": "RVV baseline evaluates all region modes through a generic polynomial datapath, without CAMTA-specific fast bypasses.",
+  "architectures": {
+    "arch_0": {
+      "gelu": {
+        "16": {
+          "camta_cycles": 118,
+          "rvv_cycles": 357,
+          "rvv_over_camta": 3.0254237288135593
+        },
+        "64": {
+          "camta_cycles": 151,
+          "rvv_cycles": 437,
+          "rvv_over_camta": 2.8940397350993377
+        },
+        "128": {
+          "camta_cycles": 195,
+          "rvv_cycles": 674,
+          "rvv_over_camta": 3.4564102564102566
+        },
+        "256": {
+          "camta_cycles": 285,
+          "rvv_cycles": 1172,
+          "rvv_over_camta": 4.112280701754386
+        }
+      },
+      "tanh": {
+        "16": {
+          "camta_cycles": 118,
+          "rvv_cycles": 350,
+          "rvv_over_camta": 2.9661016949152543
+        },
+        "64": {
+          "camta_cycles": 151,
+          "rvv_cycles": 436,
+          "rvv_over_camta": 2.8874172185430464
+        },
+        "128": {
+          "camta_cycles": 195,
+          "rvv_cycles": 673,
+          "rvv_over_camta": 3.4512820512820515
+        },
+        "256": {
+          "camta_cycles": 285,
+          "rvv_cycles": 1170,
+          "rvv_over_camta": 4.105263157894737
+        }
+      },
+      "sigmoid": {
+        "16": {
+          "camta_cycles": 118,
+          "rvv_cycles": 350,
+          "rvv_over_camta": 2.9661016949152543
+        },
+        "64": {
+          "camta_cycles": 151,
+          "rvv_cycles": 436,
+          "rvv_over_camta": 2.8874172185430464
+        },
+        "128": {
+          "camta_cycles": 195,
+          "rvv_cycles": 673,
+          "rvv_over_camta": 3.4512820512820515
+        },
+        "256": {
+          "camta_cycles": 285,
+          "rvv_cycles": 1170,
+          "rvv_over_camta": 4.105263157894737
+        }
+      },
+      "swish": {
+        "16": {
+          "camta_cycles": 118,
+          "rvv_cycles": 351,
+          "rvv_over_camta": 2.9745762711864407
+        },
+        "64": {
+          "camta_cycles": 151,
+          "rvv_cycles": 437,
+          "rvv_over_camta": 2.8940397350993377
+        },
+        "128": {
+          "camta_cycles": 195,
+          "rvv_cycles": 674,
+          "rvv_over_camta": 3.4564102564102566
+        },
+        "256": {
+          "camta_cycles": 285,
+          "rvv_cycles": 1172,
+          "rvv_over_camta": 4.112280701754386
+        }
+      },
+      "exp": {
+        "16": {
+          "camta_cycles": 118,
+          "rvv_cycles": 313,
+          "rvv_over_camta": 2.652542372881356
+        },
+        "64": {
+          "camta_cycles": 151,
+          "rvv_cycles": 385,
+          "rvv_over_camta": 2.5496688741721854
+        },
+        "128": {
+          "camta_cycles": 195,
+          "rvv_cycles": 606,
+          "rvv_over_camta": 3.1076923076923078
+        },
+        "256": {
+          "camta_cycles": 285,
+          "rvv_cycles": 1060,
+          "rvv_over_camta": 3.719298245614035
+        }
+      }
+    },
+    "arch_1": {
+      "gelu": {
+        "16": {
+          "camta_cycles": 113,
+          "rvv_cycles": 356,
+          "rvv_over_camta": 3.150442477876106
+        },
+        "64": {
+          "camta_cycles": 119,
+          "rvv_cycles": 437,
+          "rvv_over_camta": 3.672268907563025
+        },
+        "128": {
+          "camta_cycles": 128,
+          "rvv_cycles": 674,
+          "rvv_over_camta": 5.265625
+        },
+        "256": {
+          "camta_cycles": 160,
+          "rvv_cycles": 1172,
+          "rvv_over_camta": 7.325
+        }
+      },
+      "tanh": {
+        "16": {
+          "camta_cycles": 113,
+          "rvv_cycles": 350,
+          "rvv_over_camta": 3.0973451327433628
+        },
+        "64": {
+          "camta_cycles": 119,
+          "rvv_cycles": 436,
+          "rvv_over_camta": 3.6638655462184873
+        },
+        "128": {
+          "camta_cycles": 128,
+          "rvv_cycles": 673,
+          "rvv_over_camta": 5.2578125
+        },
+        "256": {
+          "camta_cycles": 160,
+          "rvv_cycles": 1170,
+          "rvv_over_camta": 7.3125
+        }
+      },
+      "sigmoid": {
+        "16": {
+          "camta_cycles": 113,
+          "rvv_cycles": 350,
+          "rvv_over_camta": 3.0973451327433628
+        },
+        "64": {
+          "camta_cycles": 119,
+          "rvv_cycles": 436,
+          "rvv_over_camta": 3.6638655462184873
+        },
+        "128": {
+          "camta_cycles": 128,
+          "rvv_cycles": 673,
+          "rvv_over_camta": 5.2578125
+        },
+        "256": {
+          "camta_cycles": 160,
+          "rvv_cycles": 1170,
+          "rvv_over_camta": 7.3125
+        }
+      },
+      "swish": {
+        "16": {
+          "camta_cycles": 113,
+          "rvv_cycles": 351,
+          "rvv_over_camta": 3.106194690265487
+        },
+        "64": {
+          "camta_cycles": 119,
+          "rvv_cycles": 437,
+          "rvv_over_camta": 3.672268907563025
+        },
+        "128": {
+          "camta_cycles": 128,
+          "rvv_cycles": 674,
+          "rvv_over_camta": 5.265625
+        },
+        "256": {
+          "camta_cycles": 160,
+          "rvv_cycles": 1172,
+          "rvv_over_camta": 7.325
+        }
+      },
+      "exp": {
+        "16": {
+          "camta_cycles": 113,
+          "rvv_cycles": 313,
+          "rvv_over_camta": 2.769911504424779
+        },
+        "64": {
+          "camta_cycles": 119,
+          "rvv_cycles": 385,
+          "rvv_over_camta": 3.235294117647059
+        },
+        "128": {
+          "camta_cycles": 128,
+          "rvv_cycles": 606,
+          "rvv_over_camta": 4.734375
+        },
+        "256": {
+          "camta_cycles": 160,
+          "rvv_cycles": 1060,
+          "rvv_over_camta": 6.625
+        }
+      }
+    }
+  },
+  "comparison": [
+    {
+      "function": "gelu",
+      "VL": 16,
+      "rvv_arch_0": 357,
+      "rvv_arch_1": 356,
+      "camta_arch_0": 118,
+      "camta_arch_1": 113,
+      "speedup_vs_rvv_arch_0": 3.025424,
+      "speedup_vs_rvv_arch_1": 3.150442
+    },
+    {
+      "function": "gelu",
+      "VL": 64,
+      "rvv_arch_0": 437,
+      "rvv_arch_1": 437,
+      "camta_arch_0": 151,
+      "camta_arch_1": 119,
+      "speedup_vs_rvv_arch_0": 2.89404,
+      "speedup_vs_rvv_arch_1": 3.672269
+    },
+    {
+      "function": "gelu",
+      "VL": 128,
+      "rvv_arch_0": 674,
+      "rvv_arch_1": 674,
+      "camta_arch_0": 195,
+      "camta_arch_1": 128,
+      "speedup_vs_rvv_arch_0": 3.45641,
+      "speedup_vs_rvv_arch_1": 5.265625
+    },
+    {
+      "function": "gelu",
+      "VL": 256,
+      "rvv_arch_0": 1172,
+      "rvv_arch_1": 1172,
+      "camta_arch_0": 285,
+      "camta_arch_1": 160,
+      "speedup_vs_rvv_arch_0": 4.112281,
+      "speedup_vs_rvv_arch_1": 7.325
+    },
+    {
+      "function": "tanh",
+      "VL": 16,
+      "rvv_arch_0": 350,
+      "rvv_arch_1": 350,
+      "camta_arch_0": 118,
+      "camta_arch_1": 113,
+      "speedup_vs_rvv_arch_0": 2.966102,
+      "speedup_vs_rvv_arch_1": 3.097345
+    },
+    {
+      "function": "tanh",
+      "VL": 64,
+      "rvv_arch_0": 436,
+      "rvv_arch_1": 436,
+      "camta_arch_0": 151,
+      "camta_arch_1": 119,
+      "speedup_vs_rvv_arch_0": 2.887417,
+      "speedup_vs_rvv_arch_1": 3.663866
+    },
+    {
+      "function": "tanh",
+      "VL": 128,
+      "rvv_arch_0": 673,
+      "rvv_arch_1": 673,
+      "camta_arch_0": 195,
+      "camta_arch_1": 128,
+      "speedup_vs_rvv_arch_0": 3.451282,
+      "speedup_vs_rvv_arch_1": 5.257812
+    },
+    {
+      "function": "tanh",
+      "VL": 256,
+      "rvv_arch_0": 1170,
+      "rvv_arch_1": 1170,
+      "camta_arch_0": 285,
+      "camta_arch_1": 160,
+      "speedup_vs_rvv_arch_0": 4.105263,
+      "speedup_vs_rvv_arch_1": 7.3125
+    },
+    {
+      "function": "sigmoid",
+      "VL": 16,
+      "rvv_arch_0": 350,
+      "rvv_arch_1": 350,
+      "camta_arch_0": 118,
+      "camta_arch_1": 113,
+      "speedup_vs_rvv_arch_0": 2.966102,
+      "speedup_vs_rvv_arch_1": 3.097345
+    },
+    {
+      "function": "sigmoid",
+      "VL": 64,
+      "rvv_arch_0": 436,
+      "rvv_arch_1": 436,
+      "camta_arch_0": 151,
+      "camta_arch_1": 119,
+      "speedup_vs_rvv_arch_0": 2.887417,
+      "speedup_vs_rvv_arch_1": 3.663866
+    },
+    {
+      "function": "sigmoid",
+      "VL": 128,
+      "rvv_arch_0": 673,
+      "rvv_arch_1": 673,
+      "camta_arch_0": 195,
+      "camta_arch_1": 128,
+      "speedup_vs_rvv_arch_0": 3.451282,
+      "speedup_vs_rvv_arch_1": 5.257812
+    },
+    {
+      "function": "sigmoid",
+      "VL": 256,
+      "rvv_arch_0": 1170,
+      "rvv_arch_1": 1170,
+      "camta_arch_0": 285,
+      "camta_arch_1": 160,
+      "speedup_vs_rvv_arch_0": 4.105263,
+      "speedup_vs_rvv_arch_1": 7.3125
+    },
+    {
+      "function": "swish",
+      "VL": 16,
+      "rvv_arch_0": 351,
+      "rvv_arch_1": 351,
+      "camta_arch_0": 118,
+      "camta_arch_1": 113,
+      "speedup_vs_rvv_arch_0": 2.974576,
+      "speedup_vs_rvv_arch_1": 3.106195
+    },
+    {
+      "function": "swish",
+      "VL": 64,
+      "rvv_arch_0": 437,
+      "rvv_arch_1": 437,
+      "camta_arch_0": 151,
+      "camta_arch_1": 119,
+      "speedup_vs_rvv_arch_0": 2.89404,
+      "speedup_vs_rvv_arch_1": 3.672269
+    },
+    {
+      "function": "swish",
+      "VL": 128,
+      "rvv_arch_0": 674,
+      "rvv_arch_1": 674,
+      "camta_arch_0": 195,
+      "camta_arch_1": 128,
+      "speedup_vs_rvv_arch_0": 3.45641,
+      "speedup_vs_rvv_arch_1": 5.265625
+    },
+    {
+      "function": "swish",
+      "VL": 256,
+      "rvv_arch_0": 1172,
+      "rvv_arch_1": 1172,
+      "camta_arch_0": 285,
+      "camta_arch_1": 160,
+      "speedup_vs_rvv_arch_0": 4.112281,
+      "speedup_vs_rvv_arch_1": 7.325
+    },
+    {
+      "function": "exp",
+      "VL": 16,
+      "rvv_arch_0": 313,
+      "rvv_arch_1": 313,
+      "camta_arch_0": 118,
+      "camta_arch_1": 113,
+      "speedup_vs_rvv_arch_0": 2.652542,
+      "speedup_vs_rvv_arch_1": 2.769912
+    },
+    {
+      "function": "exp",
+      "VL": 64,
+      "rvv_arch_0": 385,
+      "rvv_arch_1": 385,
+      "camta_arch_0": 151,
+      "camta_arch_1": 119,
+      "speedup_vs_rvv_arch_0": 2.549669,
+      "speedup_vs_rvv_arch_1": 3.235294
+    },
+    {
+      "function": "exp",
+      "VL": 128,
+      "rvv_arch_0": 606,
+      "rvv_arch_1": 606,
+      "camta_arch_0": 195,
+      "camta_arch_1": 128,
+      "speedup_vs_rvv_arch_0": 3.107692,
+      "speedup_vs_rvv_arch_1": 4.734375
+    },
+    {
+      "function": "exp",
+      "VL": 256,
+      "rvv_arch_0": 1060,
+      "rvv_arch_1": 1060,
+      "camta_arch_0": 285,
+      "camta_arch_1": 160,
+      "speedup_vs_rvv_arch_0": 3.719298,
+      "speedup_vs_rvv_arch_1": 6.625
+    }
+  ]
+}

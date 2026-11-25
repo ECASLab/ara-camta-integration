@@ -1,0 +1,80 @@
+{
+  "utc": "2026-11-08T06:36:15.895430+00:00",
+  "baseline_commit": "ff4a03d2",
+  "configuration": {
+    "arch_0": {
+      "cfg_instruction_cycles": {
+        "zero": 3,
+        "identity": 5,
+        "tanh": 7,
+        "exp": 3,
+        "relu": 3,
+        "abs": 5,
+        "zero_again": 6,
+        "identity_again": 3
+      },
+      "fingerprints": {
+        "tanh": 1732499188,
+        "exp": 777623067
+      }
+    },
+    "arch_1": {
+      "cfg_instruction_cycles": {
+        "zero": 3,
+        "identity": 5,
+        "tanh": 7,
+        "exp": 3,
+        "relu": 3,
+        "abs": 5,
+        "zero_again": 6,
+        "identity_again": 3
+      },
+      "fingerprints": {
+        "tanh": 1732499188,
+        "exp": 777623067
+      }
+    }
+  },
+  "benchmarks": {
+    "tanh_arch_0": {
+      "CAMTA_16": 48,
+      "CAMTA_64": 81,
+      "CAMTA_128": 125,
+      "CAMTA_256": 215,
+      "RVV_16": 247,
+      "RVV_64": 341,
+      "RVV_128": 518,
+      "RVV_256": 890
+    },
+    "exp_arch_0": {
+      "CAMTA_16": 48,
+      "CAMTA_64": 81,
+      "CAMTA_128": 125,
+      "CAMTA_256": 215,
+      "RVV_16": 214,
+      "RVV_64": 273,
+      "RVV_128": 440,
+      "RVV_256": 764
+    },
+    "tanh_arch_1": {
+      "CAMTA_16": 43,
+      "CAMTA_64": 49,
+      "CAMTA_128": 58,
+      "CAMTA_256": 90,
+      "RVV_16": 247,
+      "RVV_64": 341,
+      "RVV_128": 518,
+      "RVV_256": 890
+    },
+    "exp_arch_1": {
+      "CAMTA_16": 43,
+      "CAMTA_64": 49,
+      "CAMTA_128": 58,
+      "CAMTA_256": 90,
+      "RVV_16": 220,
+      "RVV_64": 273,
+      "RVV_128": 440,
+      "RVV_256": 764
+    }
+  }
+}

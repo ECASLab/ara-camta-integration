@@ -1,0 +1,7 @@
+{
+  "stage": "float32 topology smoke only, not Q6.10, not CAMTA",
+  "correct": 2,
+  "samples": 10,
+  "accuracy_percent": 20.0,
+  "caveat": "OIHW conv and output-major dense layouts are currently hypotheses; validate with reference accuracy."
+}

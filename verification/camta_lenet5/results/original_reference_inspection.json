@@ -1,0 +1,390 @@
+{
+  "reference": {
+    "samples": 100,
+    "correct": 100,
+    "accuracy": 1.0,
+    "predictions": [
+      7,
+      2,
+      1,
+      0,
+      4,
+      1,
+      4,
+      9,
+      5,
+      9,
+      0,
+      6,
+      9,
+      0,
+      1,
+      5,
+      9,
+      7,
+      3,
+      4,
+      9,
+      6,
+      6,
+      5,
+      4,
+      0,
+      7,
+      4,
+      0,
+      1,
+      3,
+      1,
+      3,
+      4,
+      7,
+      2,
+      7,
+      1,
+      2,
+      1,
+      1,
+      7,
+      4,
+      2,
+      3,
+      5,
+      1,
+      2,
+      4,
+      4,
+      6,
+      3,
+      5,
+      5,
+      6,
+      0,
+      4,
+      1,
+      9,
+      5,
+      7,
+      8,
+      9,
+      3,
+      7,
+      4,
+      6,
+      4,
+      3,
+      0,
+      7,
+      0,
+      2,
+      9,
+      1,
+      7,
+      3,
+      2,
+      9,
+      7,
+      7,
+      6,
+      2,
+      7,
+      8,
+      4,
+      7,
+      3,
+      6,
+      1,
+      3,
+      6,
+      9,
+      3,
+      1,
+      4,
+      1,
+      7,
+      6,
+      9
+    ],
+    "labels": [
+      7,
+      2,
+      1,
+      0,
+      4,
+      1,
+      4,
+      9,
+      5,
+      9,
+      0,
+      6,
+      9,
+      0,
+      1,
+      5,
+      9,
+      7,
+      3,
+      4,
+      9,
+      6,
+      6,
+      5,
+      4,
+      0,
+      7,
+      4,
+      0,
+      1,
+      3,
+      1,
+      3,
+      4,
+      7,
+      2,
+      7,
+      1,
+      2,
+      1,
+      1,
+      7,
+      4,
+      2,
+      3,
+      5,
+      1,
+      2,
+      4,
+      4,
+      6,
+      3,
+      5,
+      5,
+      6,
+      0,
+      4,
+      1,
+      9,
+      5,
+      7,
+      8,
+      9,
+      3,
+      7,
+      4,
+      6,
+      4,
+      3,
+      0,
+      7,
+      0,
+      2,
+      9,
+      1,
+      7,
+      3,
+      2,
+      9,
+      7,
+      7,
+      6,
+      2,
+      7,
+      8,
+      4,
+      7,
+      3,
+      6,
+      1,
+      3,
+      6,
+      9,
+      3,
+      1,
+      4,
+      1,
+      7,
+      6,
+      9
+    ]
+  },
+  "source_locations": {
+    "Quantise": [
+      {
+        "file": "include/layer/layer.hpp",
+        "line": 216
+      },
+      {
+        "file": "include/layer/layer.hpp",
+        "line": 277
+      },
+      {
+        "file": "include/layer/qlayer.hpp",
+        "line": 39
+      },
+      {
+        "file": "include/layer/qlayer.hpp",
+        "line": 80
+      },
+      {
+        "file": "include/data/qdatacontainer.hpp",
+        "line": 70
+      },
+      {
+        "file": "include/data/qdatacontainer.hpp",
+        "line": 189
+      },
+      {
+        "file": "include/data/qdatacontainer.hpp",
+        "line": 195
+      },
+      {
+        "file": "include/data/qdatacontainer.hpp",
+        "line": 206
+      },
+      {
+        "file": "include/data/datacontainer.hpp",
+        "line": 95
+      },
+      {
+        "file": "include/data/datacontainer.hpp",
+        "line": 139
+      },
+      {
+        "file": "examples/mqlenet5/model/mqlenet.hpp",
+        "line": 297
+      }
+    ],
+    "Conv2D kernel": [
+      {
+        "file": "include/executer.hpp",
+        "line": 58
+      },
+      {
+        "file": "include/kernels/conv2d.hpp",
+        "line": 34
+      },
+      {
+        "file": "include/kernels/conv2d.hpp",
+        "line": 162
+      },
+      {
+        "file": "include/layer/layer.hpp",
+        "line": 72
+      },
+      {
+        "file": "src/executer.cpp",
+        "line": 15
+      },
+      {
+        "file": "src/executer.cpp",
+        "line": 299
+      }
+    ],
+    "Dense kernel": [
+      {
+        "file": "include/executer.hpp",
+        "line": 85
+      },
+      {
+        "file": "include/kernels/dense.hpp",
+        "line": 32
+      },
+      {
+        "file": "include/kernels/dense.hpp",
+        "line": 97
+      },
+      {
+        "file": "include/layer/layer.hpp",
+        "line": 92
+      },
+      {
+        "file": "src/executer.cpp",
+        "line": 27
+      },
+      {
+        "file": "src/executer.cpp",
+        "line": 314
+      }
+    ],
+    "Pooling kernel": [
+      {
+        "file": "include/executer.hpp",
+        "line": 153
+      },
+      {
+        "file": "include/kernels/pooling.hpp",
+        "line": 32
+      },
+      {
+        "file": "include/kernels/pooling.hpp",
+        "line": 160
+      },
+      {
+        "file": "include/layer/layer.hpp",
+        "line": 123
+      },
+      {
+        "file": "src/executer.cpp",
+        "line": 81
+      },
+      {
+        "file": "src/executer.cpp",
+        "line": 360
+      }
+    ],
+    "ReadWeights": [
+      {
+        "file": "include/model.hpp",
+        "line": 72
+      },
+      {
+        "file": "src/model.cpp",
+        "line": 17
+      },
+      {
+        "file": "examples/mqlenet5/model/mqlenet.hpp",
+        "line": 293
+      }
+    ],
+    "SoftmaxCAMTA": [
+      {
+        "file": "examples/mqlenet5/executers/mqaccelerators.hpp",
+        "line": 218
+      },
+      {
+        "file": "examples/mqlenet5/executers/camta.hpp",
+        "line": 114
+      },
+      {
+        "file": "examples/mqlenet5/executers/camta.hpp",
+        "line": 318
+      }
+    ],
+    "ElementWise_CAMTA": [
+      {
+        "file": "examples/mqlenet5/executers/mqaccelerators.hpp",
+        "line": 151
+      },
+      {
+        "file": "examples/mqlenet5/executers/mqaccelerators.hpp",
+        "line": 163
+      },
+      {
+        "file": "examples/mqlenet5/executers/camta.hpp",
+        "line": 221
+      },
+      {
+        "file": "examples/mqlenet5/executers/camta.hpp",
+        "line": 259
+      }
+    ]
+  },
+  "notes": [
+    "Q6.10 ap_fixed<16,6> in config.hpp; CAMTA uses Q5.11 and does explicit conversions",
+    "The original code calls Quantise() during Load; a float-only port does not preserve this",
+    "Must verify source tensor ordering, rounding, overflow and pooling before rebuilding Ara inference",
+    "Softmax may affect probabilities but should not be omitted if comparing full nonlinear-function latency",
+    "No RTL changes"
+  ]
+}

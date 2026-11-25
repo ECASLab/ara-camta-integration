@@ -1,0 +1,176 @@
+{
+  "metadata": {
+    "sample_counts": [
+      10
+    ],
+    "backends": [
+      "sw",
+      "arch0",
+      "arch1"
+    ],
+    "metrics": [
+      "total",
+      "tanh",
+      "exp",
+      "cfg",
+      "exec"
+    ],
+    "architecture": "4 lanes, VLEN=4096",
+    "fixed_format": "Q6.10 network, CAMTA Q5.11",
+    "accuracy_note": "Counts correct predictions; NOT proof of elementwise layer equivalence",
+    "cycle_note": "Average per-image rdcycle measurements; per-metric recompilation and simulation",
+    "rtl_changes": false
+  },
+  "results": [
+    {
+      "samples": 10,
+      "backend": "arch0",
+      "metric": "accuracy",
+      "value": 10,
+      "unit": "correct_images",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch0_10_accuracy.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch1",
+      "metric": "accuracy",
+      "value": 10,
+      "unit": "correct_images",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch1_10_accuracy.log"
+    },
+    {
+      "samples": 10,
+      "backend": "sw",
+      "metric": "total",
+      "value": 2619191,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_sw_10_total.log"
+    },
+    {
+      "samples": 10,
+      "backend": "sw",
+      "metric": "tanh",
+      "value": 382914,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_sw_10_tanh.log"
+    },
+    {
+      "samples": 10,
+      "backend": "sw",
+      "metric": "exp",
+      "value": 355,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_sw_10_exp.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch0",
+      "metric": "total",
+      "value": 2343462,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch0_10_total.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch0",
+      "metric": "tanh",
+      "value": 91807,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch0_10_tanh.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch0",
+      "metric": "exp",
+      "value": 562,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch0_10_exp.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch0",
+      "metric": "cfg",
+      "value": 119,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch0_10_cfg.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch0",
+      "metric": "exec",
+      "value": 4232,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch0_10_exec.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch1",
+      "metric": "total",
+      "value": 2341148,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch1_10_total.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch1",
+      "metric": "tanh",
+      "value": 89498,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch1_10_tanh.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch1",
+      "metric": "exp",
+      "value": 557,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch1_10_exp.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch1",
+      "metric": "cfg",
+      "value": 119,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch1_10_cfg.log"
+    },
+    {
+      "samples": 10,
+      "backend": "arch1",
+      "metric": "exec",
+      "value": 1918,
+      "unit": "average_cycles_per_image",
+      "host_correct": 10,
+      "host_accuracy_pct": 100.0,
+      "log": "verification/camta_lenet5/results/inference_sweep/sim_arch1_10_exec.log"
+    }
+  ]
+}
