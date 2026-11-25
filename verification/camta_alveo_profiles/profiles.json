@@ -1,0 +1,227 @@
+{
+  "source": "SCALAR_CAMTA_OPT_V4/SW/camta.cpp \u2014 original five MaxAE rank-1 profiles",
+  "format": "Q5.11 signed 16-bit, fractional bits 11",
+  "coefficient_order": "a3,a2,a1,a0",
+  "profiles": {
+    "gelu": {
+      "case_name": "gelu_maxae_rank1",
+      "domain": [
+        -8.0,
+        8.0
+      ],
+      "thresholds_q5_11_raw": [
+        3510,
+        7411
+      ],
+      "symmetry": "RESIDUAL",
+      "regions": [
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            -231,
+            959,
+            993,
+            1
+          ]
+        },
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            27,
+            -278,
+            3010,
+            -1120
+          ]
+        },
+        {
+          "degree": 1,
+          "mode": "IDENTITY",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            0,
+            0,
+            2048,
+            0
+          ]
+        }
+      ]
+    },
+    "tanh": {
+      "case_name": "tanh_maxae_rank1",
+      "domain": [
+        -4.0,
+        4.0
+      ],
+      "thresholds_q5_11_raw": [
+        1950,
+        4681
+      ],
+      "symmetry": "ODD",
+      "regions": [
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            -231,
+            -334,
+            2122,
+            -3
+          ]
+        },
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            155,
+            -1047,
+            2469,
+            -16
+          ]
+        },
+        {
+          "degree": 2,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            0,
+            -18,
+            135,
+            1795
+          ]
+        }
+      ]
+    },
+    "sigmoid": {
+      "case_name": "sigmoid_maxae_rank1",
+      "domain": [
+        -8.0,
+        8.0
+      ],
+      "thresholds_q5_11_raw": [
+        4681,
+        9752
+      ],
+      "symmetry": "COMPLEMENT",
+      "regions": [
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            -8,
+            -59,
+            543,
+            1021
+          ]
+        },
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            8,
+            -114,
+            561,
+            1080
+          ]
+        },
+        {
+          "degree": 2,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            0,
+            -2,
+            31,
+            1929
+          ]
+        }
+      ]
+    },
+    "swish": {
+      "case_name": "swish_maxae_rank1",
+      "domain": [
+        -8.0,
+        8.0
+      ],
+      "thresholds_q5_11_raw": [
+        4681,
+        10532
+      ],
+      "symmetry": "RESIDUAL",
+      "regions": [
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            -93,
+            587,
+            1002,
+            2
+          ]
+        },
+        {
+          "degree": 2,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            0,
+            -33,
+            2423,
+            -1118
+          ]
+        },
+        {
+          "degree": 2,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            0,
+            -7,
+            2158,
+            -439
+          ]
+        }
+      ]
+    },
+    "exp": {
+      "case_name": "exp_maxae_rank1_m1_p1",
+      "domain": [
+        -1.0,
+        1.0
+      ],
+      "thresholds_q5_11_raw": [
+        -586,
+        487
+      ],
+      "symmetry": "NONE",
+      "regions": [
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            181,
+            892,
+            1999,
+            2042
+          ]
+        },
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            338,
+            1025,
+            2048,
+            2049
+          ]
+        },
+        {
+          "degree": 3,
+          "mode": "HORNER",
+          "coefficients_a3_a2_a1_a0_q5_11_raw": [
+            639,
+            735,
+            2160,
+            2034
+          ]
+        }
+      ]
+    }
+  }
+}

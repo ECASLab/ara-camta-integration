@@ -1,0 +1,173 @@
+{
+  "original_repository": "/home/emilio/MScThesis/camta_evaluation",
+  "files": [
+    {
+      "name": "layer_0_conv_6-1-5-5.bin",
+      "purpose": "model weight or bias",
+      "elements": 150,
+      "expected_raw_float32_bytes": 600,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_0_conv_6-1-5-5.bin",
+          "bytes": 600,
+          "sha256": "dc905e1dd2ef7144aa332c1820699bb35acc298415a8fc994cfe1d662d9f9fe2",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_1_add_6-.bin",
+      "purpose": "model weight or bias",
+      "elements": 6,
+      "expected_raw_float32_bytes": 24,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_1_add_6-.bin",
+          "bytes": 24,
+          "sha256": "4f0501c7702060f0cdf9c25f01f0ec7f3e80b18e2626c3f6ecd315c75681444d",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_2_conv_16-6-5-5.bin",
+      "purpose": "model weight or bias",
+      "elements": 2400,
+      "expected_raw_float32_bytes": 9600,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_2_conv_16-6-5-5.bin",
+          "bytes": 9600,
+          "sha256": "6ca230123381e5433200095ba17fcfc2ff85a6456902c7ad928ba5ceface2887",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_3_add_16-.bin",
+      "purpose": "model weight or bias",
+      "elements": 16,
+      "expected_raw_float32_bytes": 64,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_3_add_16-.bin",
+          "bytes": 64,
+          "sha256": "3e5822847acf632b29a436960a9575fca5173070dc4296a9ba389f239534710f",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_4_dense_120-256.bin",
+      "purpose": "model weight or bias",
+      "elements": 30720,
+      "expected_raw_float32_bytes": 122880,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_4_dense_120-256.bin",
+          "bytes": 122880,
+          "sha256": "77c8112fdc92a1561ec719d4d8a2a292a5fcc0eb873f01350b248314ec6a2699",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_5_add_120-.bin",
+      "purpose": "model weight or bias",
+      "elements": 120,
+      "expected_raw_float32_bytes": 480,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_5_add_120-.bin",
+          "bytes": 480,
+          "sha256": "7056a743ee76f638ed81289c30d148a2f483c2d495ab7f592f1184aa017bd3b3",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_6_dense_84-120.bin",
+      "purpose": "model weight or bias",
+      "elements": 10080,
+      "expected_raw_float32_bytes": 40320,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_6_dense_84-120.bin",
+          "bytes": 40320,
+          "sha256": "cec3f3c050f780410cc0de8c32e44a77d107ff0acc8d68c94cfb4e0c6ab36abb",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_7_add_84-.bin",
+      "purpose": "model weight or bias",
+      "elements": 84,
+      "expected_raw_float32_bytes": 336,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_7_add_84-.bin",
+          "bytes": 336,
+          "sha256": "f30b31f8770b4a9a0937085fe8ae0a80af4d72bb851b293ef0981c308df05799",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_8_dense_10-84.bin",
+      "purpose": "model weight or bias",
+      "elements": 840,
+      "expected_raw_float32_bytes": 3360,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_8_dense_10-84.bin",
+          "bytes": 3360,
+          "sha256": "1f5dba0d4f61f84ec7fe9f2d0c863c5527ec01ba664caeefc48d1cd6d5244fd5",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "layer_9_add_10-.bin",
+      "purpose": "model weight or bias",
+      "elements": 10,
+      "expected_raw_float32_bytes": 40,
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-weights/layer_9_add_10-.bin",
+          "bytes": 40,
+          "sha256": "0c1932148386a1a208625b3b901b855522f004b7fe7f681ac37cbd6f9488d7bc",
+          "matches_raw_float32_size": true
+        }
+      ]
+    },
+    {
+      "name": "mnist-input-10000.bin",
+      "purpose": "MNIST data or reference labels",
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-tests/mnist-input-10000.bin",
+          "bytes": 31360000,
+          "sha256": "bc9f8f501f39b3ca61f899a2f402edf2024bde012b73223431b6bd735e47a165"
+        }
+      ]
+    },
+    {
+      "name": "mnist-output-10000.bin",
+      "purpose": "MNIST data or reference labels",
+      "candidates": [
+        {
+          "path": "/home/emilio/MScThesis/camta_evaluation/examples/lenet5/model-tests/mnist-output-10000.bin",
+          "bytes": 40000,
+          "sha256": "1f928e5c4b0e334e65110318f934a3fc248f9baea25b6a70a938b133df3108b5"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Uploaded model source uses ap_fixed<16,6> (Q6.10) in kQT, but CAMTA data_t is ap_fixed<16,5> (Q5.11).",
+    "Do not switch formats silently: confirm the exact version used for the published accuracy.",
+    "Softmax exp profile in this code covers [-8,0], NOT the generic [-1,1] Alveo profile.",
+    "Quantisation and flattening order must match the original model runtime, not merely the tensor shapes."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "samples": 10,
+  "labels": [
+    7,
+    2,
+    1,
+    0,
+    4,
+    1,
+    4,
+    9,
+    5,
+    9
+  ],
+  "format": "Q6.10, floor quantization, signed 16-bit wrap",
+  "header": "/home/emilio/MScThesis/ara-camta/apps/camta_lenet5_fixed/generated.h"
+}

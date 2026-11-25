@@ -1,0 +1,19 @@
+{
+  "samples": 10,
+  "labels": [
+    7,
+    2,
+    1,
+    0,
+    4,
+    1,
+    4,
+    9,
+    5,
+    9
+  ],
+  "label_encoding": "float32",
+  "image_encoding": "float32 little-endian",
+  "weights": "float32 little-endian",
+  "destination": "/home/emilio/MScThesis/ara-camta/apps/camta_lenet5/generated.h"
+}
