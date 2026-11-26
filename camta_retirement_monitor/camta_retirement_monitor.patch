@@ -1,0 +1,49 @@
+--- a/hardware/src/ara_sequencer.sv
++++ b/hardware/src/ara_sequencer.sv
+@@ -691,6 +691,46 @@
+   // an instruction ID owned by CAMTA.
+   assign insn_queue_done[VFU_Camta] = |camta_all_done;
+ 
++  // Simulation-only retirement scoreboard. Enable with CAMTA_RETIRE_MONITOR.
++  // This observes the *real* Ara sequencer, not a copy of its completion FSM.
++`ifdef CAMTA_RETIRE_MONITOR
++  integer camta_mon_completions;
++  integer camta_mon_staggered;
++  always_ff @(posedge clk_i or negedge rst_ni) begin : p_camta_retirement_monitor
++    if (!rst_ni) begin
++      camta_mon_completions <= 0;
++      camta_mon_staggered <= 0;
++    end else begin
++      // Multiple complete IDs would produce only ONE decrement in
++      // insn_queue_done[VFU_Camta]. Detect this unsupported situation.
++      assert ($onehot0(camta_all_done))
++        else $fatal(1, "CAMTA_RETIRE: simultaneous instruction completions collapse into one queue decrement");
++      assert (insn_queue_done[VFU_Camta] == (|camta_all_done))
++        else $fatal(1, "CAMTA_RETIRE: global queue-done mismatch");
++      for (int id = 0; id < NrVInsn; id++) begin
++        logic [NrLanes-1:0] new_lane_done;
++        new_lane_done = camta_lanes_done_q[id];
++        for (int l = 0; l < NrLanes; l++) begin
++          if (pe_resp_i[l].vinsn_done[id]) new_lane_done[l] = 1'b1;
++        end
++        if (camta_all_done[id]) begin
++          assert (camta_owned_q[id])
++            else $fatal(1, "CAMTA_RETIRE: completion of unowned instruction id=%0d", id);
++          assert (&new_lane_done)
++            else $fatal(1, "CAMTA_RETIRE: early completion id=%0d lanes=%b", id, new_lane_done);
++          camta_mon_completions <= camta_mon_completions + 1;
++          $display("CAMTA_RETIRE: PASS id=%0d all_lanes=%b cycle_time=%0t", id, new_lane_done, $time);
++        end else if (camta_owned_q[id] && (|new_lane_done) && !(&new_lane_done)) begin
++          // This is the condition the stress test should deliberately create.
++          camta_mon_staggered <= camta_mon_staggered + 1;
++          assert (!camta_all_done[id])
++            else $fatal(1, "CAMTA_RETIRE: retirement before all lanes completed");
++        end
++      end
++    end
++  end
++`endif
++
+   // Register the incoming instruction if it is valid
+   assign accepted_insn = ara_req_valid_i & (ara_req_token_q != ara_req_i.token);
+ 

@@ -1,0 +1,391 @@
+--- a/hardware/src/lane/camta/camta_vfu.sv
++++ b/hardware/src/lane/camta/camta_vfu.sv
+@@ -8,6 +8,7 @@
+   parameter int ID_W = 4,
+   parameter int ADDR_W = 12,
+   parameter int META_DEPTH = 8,
++  parameter bit CAMTA_PARALLEL = 1'b0,
+   parameter int PTR_W = $clog2(META_DEPTH),
+   parameter int CNT_W = $clog2(META_DEPTH+1)
+ )(
+@@ -60,6 +61,15 @@
+   assign done_id_o = meta_q[rd_q].id;
+   assign idle_o = data_idle && (count_q == 0);
+ 
++  generate if (CAMTA_PARALLEL) begin : gen_parallel
++    camta_lane64_parallel #(.INPUT_DEPTH(4), .OUTPUT_DEPTH(8)) u_engine (
++      .clk_i(clk_i), .rst_ni(rst_ni),
++      .word_valid_i(push), .word_ready_o(data_in_ready),
++      .word_data_i(issue_data_i), .word_mask_i(issue_mask_i),
++      .result_valid_o(data_out_valid), .result_ready_i(pop),
++      .result_data_o(data_out), .cfg_i(cfg_i), .idle_o(data_idle)
++    );
++  end else begin : gen_serial
+   camta_lane64_buffered #(.WORD_DEPTH(4)) u_engine (
+     .clk_i(clk_i), .rst_ni(rst_ni),
+     .word_valid_i(push), .word_ready_o(data_in_ready),
+@@ -67,6 +77,8 @@
+     .result_valid_o(data_out_valid), .result_ready_i(pop),
+     .result_data_o(data_out), .cfg_i(cfg_i), .idle_o(data_idle)
+   );
++
++  end endgenerate
+ 
+   always_ff @(posedge clk_i or negedge rst_ni) begin
+     if (!rst_ni) begin
+--- a/hardware/src/lane/lane.sv
++++ b/hardware/src/lane/lane.sv
+@@ -12,6 +12,11 @@
+ module lane import ara_pkg::*; import rvv_pkg::*; #(
+     parameter  int           unsigned NrLanes               = 1, // Number of lanes
+     parameter  int           unsigned VLEN                  = 0,
++`ifdef CAMTA_FOUR_WAY
++    parameter  bit                    CAMTA_PARALLEL        = 1'b1,
++`else
++    parameter  bit                    CAMTA_PARALLEL        = 1'b0,
++`endif
+     parameter  config_pkg::cva6_cfg_t CVA6Cfg               = cva6_config_pkg::cva6_cfg,
+     // Support for floating-point data types
+     parameter  fpu_support_e          FPUSupport            = FPUSupportHalfSingleDouble,
+@@ -584,6 +589,7 @@
+   vector_fus_stage #(
+     .NrLanes        (NrLanes        ),
+     .VLEN           (VLEN           ),
++    .CAMTA_PARALLEL (CAMTA_PARALLEL  ),
+     .CVA6Cfg        (CVA6Cfg        ),
+     .FPUSupport     (FPUSupport     ),
+     .FPExtSupport   (FPExtSupport   ),
+--- a/hardware/src/lane/vector_fus_stage.sv
++++ b/hardware/src/lane/vector_fus_stage.sv
+@@ -10,6 +10,7 @@
+ module vector_fus_stage import ara_pkg::*; import rvv_pkg::*; import cf_math_pkg::idx_width; #(
+     parameter  int           unsigned NrLanes         = 0,
+     parameter  int           unsigned VLEN            = 0,
++    parameter  bit                    CAMTA_PARALLEL  = 1'b0,
+     parameter  config_pkg::cva6_cfg_t CVA6Cfg         = cva6_config_pkg::cva6_cfg,
+     // Support for floating-point data types
+     parameter  fpu_support_e          FPUSupport      = FPUSupportHalfSingleDouble,
+@@ -229,6 +230,7 @@
+   // Dedicated CAMTA execution engine: does not modify VALU or MFPU.
+   // The instruction scheduler and VRF arbiter are NOT yet connected here.
+   camta_vfu #(
++    .CAMTA_PARALLEL(CAMTA_PARALLEL),
+     .ID_W($bits(vid_t)),
+     .ADDR_W($bits(vaddr_t))
+   ) i_camta_vfu (
+--- a/hardware/Makefile
++++ b/hardware/Makefile
+@@ -107,6 +107,10 @@
+ # Bender
+ # Defines
+ bender_defs += --define NR_LANES=$(nr_lanes) --define VLEN=$(vlen) --define ARIANE_ACCELERATOR_PORT=1
++# Optional four-core CAMTA per vector lane; default preserves verified serial RTL.
++ifeq ($(camta_parallel),1)
++  bender_defs += --define CAMTA_FOUR_WAY=1
++endif
+ bender_defs_veril := $(bender_defs) --define COMMON_CELLS_ASSERTS_OFF --define CAMTA_ENABLE_EXPERIMENTAL=1
+ # Targets
+ bender_common_targs := -t rtl -t cv64a6_imafdcv_sv39 -t tech_cells_generic_include_tc_sram -t tech_cells_generic_include_tc_clk -t exclude_first_pass_decoder
+--- /dev/null
++++ b/hardware/src/lane/camta/camta_lane64_parallel.sv
+@@ -0,0 +1,140 @@
++// Four-way word-pipelined CAMTA. Same external protocol as camta_lane64_buffered.
++// A launch reserves an eventual output slot; four independent non-stallable
++// pipelines accept and retire each word in lockstep. Configuration must remain
++// stable until idle_o, including stalled results.
++module camta_lane64_parallel #(
++  parameter int INPUT_DEPTH = 4,
++  parameter int OUTPUT_DEPTH = 8,
++  parameter int ELEMENT_FIFO_DEPTH = 8,
++  localparam int IN_PW = $clog2(INPUT_DEPTH),
++  localparam int IN_CW = $clog2(INPUT_DEPTH+1),
++  localparam int OUT_PW = $clog2(OUTPUT_DEPTH),
++  localparam int OUT_CW = $clog2(OUTPUT_DEPTH+1)
++)(
++  input logic clk_i, rst_ni,
++  input logic word_valid_i,
++  output logic word_ready_o,
++  input logic [63:0] word_data_i,
++  input logic [3:0] word_mask_i,
++  output logic result_valid_o,
++  input logic result_ready_i,
++  output logic [63:0] result_data_o,
++  input logic [238:0] cfg_i,
++  output logic idle_o
++);
++  initial begin
++    assert (INPUT_DEPTH >= 2 && (INPUT_DEPTH & (INPUT_DEPTH-1)) == 0)
++      else $fatal(1, "INPUT_DEPTH must be a power of two >=2");
++    assert (OUTPUT_DEPTH >= 4 && (OUTPUT_DEPTH & (OUTPUT_DEPTH-1)) == 0)
++      else $fatal(1, "OUTPUT_DEPTH must be a power of two >=4");
++    assert (ELEMENT_FIFO_DEPTH >= OUTPUT_DEPTH)
++      else $fatal(1, "Element FIFOs must cover outstanding word credits");
++  end
++
++  logic [63:0] in_data_q [0:INPUT_DEPTH-1];
++  logic [3:0] in_mask_q [0:INPUT_DEPTH-1];
++  logic [IN_PW-1:0] in_wr_q, in_rd_q;
++  logic [IN_CW-1:0] in_count_q;
++
++  // Context is popped at word assembly, not at VRF retirement.
++  logic [63:0] context_data_q [0:OUTPUT_DEPTH-1];
++  logic [3:0] context_mask_q [0:OUTPUT_DEPTH-1];
++  logic [OUT_PW-1:0] ctx_wr_q, ctx_rd_q;
++  logic [OUT_CW-1:0] ctx_count_q;
++
++  logic [63:0] out_data_q [0:OUTPUT_DEPTH-1];
++  logic [OUT_PW-1:0] out_wr_q, out_rd_q;
++  logic [OUT_CW-1:0] out_count_q;
++  // Includes in-flight, context, and assembled-but-unretired words.
++  logic [OUT_CW-1:0] outstanding_q;
++
++  logic [3:0] element_in_ready, element_out_valid, element_idle;
++  logic signed [15:0] element_out_data [0:3];
++  logic accept_in, launch, assemble, pop_out;
++  logic [63:0] assembled_data;
++  logic credit_available;
++
++  assign word_ready_o = (in_count_q < IN_CW'(INPUT_DEPTH));
++  assign accept_in = word_valid_i && word_ready_o;
++  assign result_valid_o = (out_count_q != '0);
++  assign result_data_o = out_data_q[out_rd_q];
++  assign pop_out = result_valid_o && result_ready_i;
++  assign credit_available = (outstanding_q < OUT_CW'(OUTPUT_DEPTH)) || pop_out;
++  assign launch = (in_count_q != 0) && (&element_in_ready) &&
++                  credit_available && (ctx_count_q < OUT_CW'(OUTPUT_DEPTH));
++  // Four result FIFOs are drained atomically to maintain word ordering.
++  assign assemble = (&element_out_valid) && (ctx_count_q != 0) &&
++                    ((out_count_q < OUT_CW'(OUTPUT_DEPTH)) || pop_out);
++  assign idle_o = (in_count_q == 0) && (ctx_count_q == 0) &&
++                  (out_count_q == 0) && (outstanding_q == 0) &&
++                  (&element_idle);
++
++  for (genvar k = 0; k < 4; k++) begin : gen_element
++    camta_stream_adapter #(.FIFO_DEPTH(ELEMENT_FIFO_DEPTH)) u_stream (
++      .clk_i(clk_i), .rst_ni(rst_ni),
++      .in_valid_i(launch), .in_ready_o(element_in_ready[k]),
++      .in_data_i(in_data_q[in_rd_q][16*k +: 16]),
++      .out_valid_o(element_out_valid[k]), .out_ready_i(assemble),
++      .out_data_o(element_out_data[k]),
++      .cfg_i(cfg_i), .idle_o(element_idle[k])
++    );
++    assign assembled_data[16*k +: 16] = context_mask_q[ctx_rd_q][k] ?
++      element_out_data[k] : context_data_q[ctx_rd_q][16*k +: 16];
++  end
++
++  always_ff @(posedge clk_i or negedge rst_ni) begin
++    if (!rst_ni) begin
++      in_wr_q <= '0; in_rd_q <= '0; in_count_q <= '0;
++      ctx_wr_q <= '0; ctx_rd_q <= '0; ctx_count_q <= '0;
++      out_wr_q <= '0; out_rd_q <= '0; out_count_q <= '0;
++      outstanding_q <= '0;
++    end else begin
++      if (accept_in) begin
++        in_data_q[in_wr_q] <= word_data_i;
++        in_mask_q[in_wr_q] <= word_mask_i;
++        in_wr_q <= in_wr_q + 1'b1;
++      end
++      if (launch) begin
++        context_data_q[ctx_wr_q] <= in_data_q[in_rd_q];
++        context_mask_q[ctx_wr_q] <= in_mask_q[in_rd_q];
++        in_rd_q <= in_rd_q + 1'b1;
++        ctx_wr_q <= ctx_wr_q + 1'b1;
++      end
++      if (assemble) begin
++        out_data_q[out_wr_q] <= assembled_data;
++        out_wr_q <= out_wr_q + 1'b1;
++        ctx_rd_q <= ctx_rd_q + 1'b1;
++      end
++      if (pop_out) out_rd_q <= out_rd_q + 1'b1;
++      case ({accept_in, launch})
++        2'b10: in_count_q <= in_count_q + 1'b1;
++        2'b01: in_count_q <= in_count_q - 1'b1;
++        default: ;
++      endcase
++      case ({launch, assemble})
++        2'b10: ctx_count_q <= ctx_count_q + 1'b1;
++        2'b01: ctx_count_q <= ctx_count_q - 1'b1;
++        default: ;
++      endcase
++      case ({assemble, pop_out})
++        2'b10: out_count_q <= out_count_q + 1'b1;
++        2'b01: out_count_q <= out_count_q - 1'b1;
++        default: ;
++      endcase
++      case ({launch, pop_out})
++        2'b10: outstanding_q <= outstanding_q + 1'b1;
++        2'b01: outstanding_q <= outstanding_q - 1'b1;
++        default: ;
++      endcase
++      assert (in_count_q <= IN_CW'(INPUT_DEPTH));
++      assert (ctx_count_q <= OUT_CW'(OUTPUT_DEPTH));
++      assert (out_count_q <= OUT_CW'(OUTPUT_DEPTH));
++      assert (outstanding_q <= OUT_CW'(OUTPUT_DEPTH));
++      assert (OUT_CW'(outstanding_q) == OUT_CW'(ctx_count_q + out_count_q))
++        else $fatal(1, "CAMTA parallel outstanding-credit mismatch");
++      assert (!(assemble && !( &element_out_valid)))
++        else $fatal(1, "CAMTA parallel partial word");
++      assert (!(pop_out && !result_valid_o));
++    end
++  end
++endmodule
+--- /dev/null
++++ b/verification/camta_parallel/run.sh
+@@ -0,0 +1,27 @@
++#!/usr/bin/env bash
++set -euo pipefail
++ROOT="$(git rev-parse --show-toplevel)"
++RTL="$ROOT/hardware/src/lane/camta"
++if [[ -x "$ROOT/install/verilator/bin/verilator" ]]; then
++  VERILATOR="$ROOT/install/verilator/bin/verilator"
++else
++  VERILATOR="$(command -v verilator)"
++fi
++BUILD="$(mktemp -d)"
++trap 'rm -rf "$BUILD"' EXIT
++"$VERILATOR" --binary --timing --assert -Wno-fatal \
++  --top-module tb_camta_parallel --Mdir "$BUILD" \
++  "$RTL/camta_symmetry_pre.v" \
++  "$RTL/camta_region_select.v" \
++  "$RTL/camta_mode_bypass.v" \
++  "$RTL/camta_horner_seq.v" \
++  "$RTL/camta_symmetry_post.v" \
++  "$RTL/camta_unit_core.v" \
++  "$RTL/camta_stream_adapter.sv" \
++  "$RTL/camta_lane64_adapter.sv" \
++  "$RTL/camta_lane64_buffered.sv" \
++  "$RTL/camta_lane64_parallel.sv" \
++  "$RTL/camta_vfu.sv" \
++  "$ROOT/verification/camta_parallel/tb_camta_parallel.sv" \
++  >"$BUILD/build.log" 2>&1 || { tail -80 "$BUILD/build.log"; false; }
++"$BUILD/Vtb_camta_parallel"
+--- /dev/null
++++ b/verification/camta_parallel/tb_camta_parallel.sv
+@@ -0,0 +1,127 @@
++`timescale 1ns/1ps
++module tb_camta_parallel;
++  logic clk=0;
++  always #5 clk=~clk;
++  logic rst_n=0;
++  localparam int N=160;
++  logic [238:0] cfg;
++  logic [1:0] issue_valid, wb_gnt;
++  wire [1:0] issue_ready, wb_req, done_valid, idle;
++  wire [63:0] wb_data[2];
++  wire [3:0] wb_id[2];
++  wire [11:0] wb_addr[2];
++  wire [7:0] wb_be[2];
++  logic [63:0] words[2];
++  logic [3:0] masks[2];
++  int sent[2], received[2], cycle;
++  logic [31:0] rng=32'h5da3204b;
++  logic [1:0] mode;
++  logic [63:0] observed[2][N];
++
++  function automatic logic [238:0] mk_cfg(input logic [1:0] m, input logic [2:0] sym);
++    return {sym,-16'sd2048,16'sd2048,
++            2'd1,2'd1,2'd1, m,m,m,
++            16'sd0,16'sd0,16'sd0,16'sd1234,
++            16'sd0,16'sd0,16'sd0,16'sd1234,
++            16'sd0,16'sd0,16'sd0,16'sd1234};
++  endfunction
++  function automatic logic [63:0] input_word(input int n);
++    logic [63:0] w;
++    for(int i=0;i<4;i++) w[16*i+:16] = 16'(n*127 + i*739 - 27000);
++    return w;
++  endfunction
++  function automatic logic [3:0] mask_word(input int n);
++    return 4'((n*13) ^ (n>>3));
++  endfunction
++  function automatic logic [63:0] expected_word(input int n, input logic [1:0] m);
++    logic [63:0] w;
++    logic [63:0] original;
++    logic [3:0] mask;
++    original=input_word(n);
++    mask=mask_word(n);
++    w=original;
++    for (int k=0;k<4;k++) begin
++      if (mask[k]) begin
++        case (m)
++          2'd3: w[16*k+:16] = original[16*k+:16];
++          2'd2: w[16*k+:16] = '0;
++          2'd1: w[16*k+:16] = 16'd1234;
++          default: $fatal(1,"Unsupported test mode");
++        endcase
++      end
++    end
++    return w;
++  endfunction
++  for (genvar g=0;g<2;g++) begin : gen_dut
++    camta_vfu #(.ID_W(4),.ADDR_W(12),.CAMTA_PARALLEL(g==1)) dut (
++      .clk_i(clk), .rst_ni(rst_n),
++      .issue_valid_i(issue_valid[g]),.issue_ready_o(issue_ready[g]),
++      .issue_data_i(words[g]),.issue_mask_i(masks[g]),
++      .issue_id_i(4'd3),.issue_addr_i(12'(sent[g]*8)),
++      .issue_be_i(8'hff),.issue_last_i(sent[g]==N-1),.cfg_i(cfg),
++      .wb_req_o(wb_req[g]),.wb_gnt_i(wb_gnt[g]),
++      .wb_id_o(wb_id[g]),.wb_addr_o(wb_addr[g]),
++      .wb_be_o(wb_be[g]),.wb_data_o(wb_data[g]),
++      .done_id_o(),.done_valid_o(done_valid[g]),.idle_o(idle[g])
++    );
++  end
++
++  // Stimulus only changes on falling edges; sampled handshakes on rising edges.
++  always @(posedge clk) if (rst_n) begin
++    cycle++;
++    for (int g=0;g<2;g++) begin
++      if (issue_valid[g] && issue_ready[g]) sent[g] <= sent[g] + 1;
++      if (wb_req[g] && wb_gnt[g]) begin
++        if (received[g] >= sent[g]) $fatal(1,"Unexpected result g=%0d",g);
++        if (mode != 2'd0 && wb_data[g] !== expected_word(received[g],mode))
++          $fatal(1,"Data mismatch impl=%0d index=%0d got=%h expected=%h",
++                 g,received[g],wb_data[g],expected_word(received[g],mode));
++        if (wb_addr[g] !== 12'(received[g]*8) || wb_id[g] != 4'd3 || wb_be[g] != 8'hff)
++          $fatal(1,"Metadata mismatch impl=%0d index=%0d",g,received[g]);
++        if (done_valid[g] !== (received[g] == N-1))
++          $fatal(1,"Completion mismatch impl=%0d index=%0d",g,received[g]);
++        observed[g][received[g]]=wb_data[g];
++        received[g] <= received[g] + 1;
++      end
++    end
++  end
++
++  task automatic run_mode(input logic [1:0] m, input logic [2:0] sym);
++    mode=m; cfg=mk_cfg(m,sym);
++    for(int g=0;g<2;g++) begin sent[g]=0;received[g]=0;end
++    for(int t=0;t<15000;t++) begin
++      @(negedge clk);
++      rng ^= rng<<13; rng ^= rng>>17; rng ^= rng<<5;
++      for(int g=0;g<2;g++) begin
++        issue_valid[g] = (sent[g]<N) && ((t%53)<46);
++        words[g] = input_word(sent[g]);
++        masks[g] = mask_word(sent[g]);
++        wb_gnt[g] = ((t%79)>=26) && rng[g+4];
++      end
++      if (received[0] == N && received[1] == N && (&idle)) begin
++        issue_valid='0; wb_gnt='0;
++        for (int j=0;j<N;j++)
++          if (observed[0][j] !== observed[1][j])
++            $fatal(1,"Differential mismatch mode=%0d symmetry=%0d word=%0d serial=%h parallel=%h",
++                   m,sym,j,observed[0][j],observed[1][j]);
++        $display("PASS mode=%0d symmetry=%0d serial/parallel outputs=%0d",m,sym,N);
++        return;
++      end
++    end
++    $fatal(1,"Timeout mode=%0d sent=%0d/%0d recv=%0d/%0d",
++           m,sent[0],sent[1],received[0],received[1]);
++  endtask
++  initial begin
++    issue_valid='0; wb_gnt='0; cfg='0;
++    words[0]='0;words[1]='0;masks[0]='0;masks[1]='0;
++    sent[0]=0;sent[1]=0;received[0]=0;received[1]=0;cycle=0;mode=0;
++    repeat(5) @(negedge clk);
++    rst_n=1;
++    run_mode(2'd3,3'd0);
++    run_mode(2'd2,3'd0);
++    run_mode(2'd1,3'd0);
++    for (int sym=0;sym<=4;sym++) run_mode(2'd0,3'(sym));
++    $display("PASS CAMTA four-way differential regression");
++    $finish;
++  end
++endmodule
