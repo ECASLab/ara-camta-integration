@@ -1,3 +1,31 @@
+# CAMTA Integration with Ara2
+
+Research integration of the CAMTA dynamically reconfigurable nonlinear-function accelerator into the Ara2 RISC-V vector architecture.
+
+## Architectures
+
+- `feature/camta-integration`: one CAMTA accelerator per vector lane.
+- `experiment/camta-4way`: four CAMTA accelerators per vector lane.
+- `organization/camta-assets-20261125`: consolidated benchmarks, verification tools, characterization results and research assets.
+- `camta-integration`: consolidated integration and documentation branch.
+
+## Implementation
+
+The integration includes CAMTA RTL, vector-lane interfaces, instruction handling, configuration logic, software benchmarks and verification environments.
+
+CAMTA supports configurable nonlinear-function approximation with fixed-point arithmetic and polynomial evaluation.
+
+## Related project
+
+Standalone accelerator: https://github.com/ECASLab/camta-non-linear-unit
+
+## Original Ara project
+
+This repository is derived from https://github.com/pulp-platform/ara.
+The original Ara documentation follows below.
+
+---
+
 # Ara
 
 [![ci](https://github.com/pulp-platform/ara/actions/workflows/ci.yml/badge.svg)](https://github.com/pulp-platform/ara/actions/workflows/ci.yml)
